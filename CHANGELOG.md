@@ -11,6 +11,10 @@ Unreleased project skeleton — established at project initiation.
 
 ### Added
 
+- Dedicated copy for the three common failures, in Chinese and English with stable keys: a port already in use (names the port and suggests a free one; never names a process it cannot prove), a missing permission (names the permission and how to obtain it on Windows vs macOS/Linux), and a missing capture stack (names Npcap / libpcap and where it comes from). The new port-check and capture-stack-check use cases give the desktop, CLI and MCP the same pre-flight checks.
+
+### Added
+
 - Product decision record (`docs/PRODUCT.md`): positioning, family
   boundaries, declared platforms, technology line, trade-offs and phases.
 - Use-case table in the engine (`shared/engine/ops.rkt`) with the CLI as

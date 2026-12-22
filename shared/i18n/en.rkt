@@ -20,6 +20,10 @@
    'param-scan-ports "Ports: 22,80,443 · 1-1024 · common"
    'param-scan-timeout-ms "Per-port timeout in milliseconds"
    'param-scan-concurrency "Attempts in flight at once"
+   'op-port-check "Check whether a port can be bound (tcp or udp) before starting a service on it. Never names a process."
+   'op-capture-stack-check "Report whether the packet capture stack (Npcap / libpcap) is present on this machine."
+   'param-port-check-port "Port number to check"
+   'param-port-check-proto "Protocol: tcp or udp"
 
    ;; ---- errors ----
    'err-ports "This port list has an entry that cannot be read."
@@ -30,6 +34,9 @@
    'err-missing-arg "Argument ~a is required."
    'err-unknown-op "There is no use case named ~a."
    'err-internal "The engine hit an unexpected failure."
+   'err-port-in-use "Something is already listening on port ~a. Stop it, or use another port such as ~a."
+   'err-permission "This step needs a permission Netsmith does not have (~a). On Windows, run Netsmith as administrator; on macOS or Linux, grant the permission to your user or run it with sudo."
+   'err-capture-missing "Packet capture needs a capture stack that is not installed (~a). On Windows, install Npcap from npcap.com; on macOS and Linux, install libpcap (included with macOS; on Linux, the libpcap package from your distribution). Until then nothing is captured, and Netsmith will not pretend otherwise."
    'err-usage "usage: netsmith <use-case> [--key value …] [--json]\n       netsmith ops [--json]"
 
    ;; ---- workbench shell ----
