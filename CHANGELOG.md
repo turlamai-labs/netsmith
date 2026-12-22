@@ -9,6 +9,17 @@ this file's release section.
 
 Unreleased project skeleton — established at project initiation.
 
+### Added
+
+- Settings persist across restarts in one human- and agent-readable JSON
+  file (`netsmith.settings/1`): theme, language, update channel, the
+  diagnostics opt-in, and service and endpoint configurations. The new
+  `settings-get` / `settings-set` use cases read and write the same file
+  from the desktop, the CLI and the MCP face; the update check follows
+  the persisted channel. A file that cannot be read falls back to
+  defaults with a visible notice; services that were running when the
+  app last closed are reported as stopped, never as still running.
+
 ### Fixed
 
 - The window no longer repeats the product name: the title bar owns it,

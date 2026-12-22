@@ -25,8 +25,11 @@ function fmt(text, args) {
 
 var $ = function (id) { return document.getElementById(id); };
 
-// ---- theme (system by default; a user choice is pinned and mirrored to
-// the native window chrome) -----------------------------------------------
+// ---- theme ------------------------------------------------------------------
+// The persisted setting (shared/engine/settings.rkt) is the truth: the
+// shell, the CLI and the MCP face read the same file. "system" follows
+// the OS unless the user pins light or dark; a pinned theme is mirrored
+// to the native window chrome so the title bar and the content agree.
 var darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
 function effectiveDark() {
@@ -44,30 +47,56 @@ function mirrorAppearance(mode) {
   if (glaze.api && glaze.api.appSetAppearance) glaze.api.appSetAppearance({ mode: mode });
 }
 
+// Apply a theme choice without persisting it ("system" = follow the OS).
 function applyTheme(choice) {
   var root = document.documentElement;
-  if (choice) root.setAttribute('data-theme', choice); else root.removeAttribute('data-theme');
-  try {
-    if (choice) localStorage.setItem('netsmith-theme', choice);
-    else localStorage.removeItem('netsmith-theme');
-  } catch (e) {}
+  if (choice === 'light' || choice === 'dark') root.setAttribute('data-theme', choice); else root.removeAttribute('data-theme');
   syncThemeIcons();
-  mirrorAppearance(choice || 'system');
+  mirrorAppearance(choice === 'light' || choice === 'dark' ? choice : 'system');
 }
 
-(function initTheme() {
-  var stored = null;
-  try { stored = localStorage.getItem('netsmith-theme'); } catch (e) {}
-  if (stored === 'light' || stored === 'dark') {
-    document.documentElement.setAttribute('data-theme', stored);
-    mirrorAppearance(stored);
-  }
-  syncThemeIcons();
-  darkQuery.addEventListener('change', syncThemeIcons);
-  $('themeToggle').addEventListener('click', function () {
-    applyTheme(effectiveDark() ? 'light' : 'dark');
+function saveTheme(choice) {
+  applyTheme(choice);
+  return glaze.api.settingsSet({ theme: choice, lang: lang }).then(function (doc) {
+    if (doc && doc.ok === false) setStatus(doc.message || t('err-internal'), true);
+    return doc;
   });
-})();
+}
+
+$('themeToggle').addEventListener('click', function () {
+  saveTheme(effectiveDark() ? 'light' : 'dark');
+});
+
+darkQuery.addEventListener('change', syncThemeIcons);
+
+// ---- settings ---------------------------------------------------------------
+// Loaded once at boot: theme and language come from the settings file,
+// and one-time notices (a file that fell back to defaults; services that
+// were running when the last process ended) are shown in the status bar.
+function settingsLanguage(settings) {
+  var pinned = settings && settings.language;
+  if (pinned === 'en' || pinned === 'zh') return pinned;
+  return ((navigator.language || 'en').toLowerCase().indexOf('zh') === 0) ? 'zh' : 'en';
+}
+
+function showNotices(notices) {
+  var lines = (notices || []).map(function (n) {
+    var detail = Array.isArray(n.detail) ? n.detail.join(', ') : (n.detail || '');
+    return fmt(t('note-' + n.key), [detail]);
+  });
+  if (lines.length) { noticesText = lines.join(' '); setStatus(noticesText, true); }
+}
+var noticesText = '';
+
+function loadSettings() {
+  return glaze.api.settingsGet({ lang: lang }).then(function (doc) {
+    var settings = (doc && doc.settings) || {};
+    applyTheme(settings.theme || 'system');
+    lang = settingsLanguage(settings);
+    showNotices(doc && doc.notices);
+    return doc;
+  });
+}
 
 // ---- navigation -----------------------------------------------------------
 function show(view) {
@@ -213,7 +242,7 @@ function loadStrings() {
     $('lblOpen').textContent = t('summary-open');
     $('lblClosed').textContent = t('summary-closed');
     $('lblFiltered').textContent = t('summary-filtered');
-    $('statusBar').textContent = t('st-ready');
+    $('statusBar').textContent = noticesText || t('st-ready');
     $('themeToggle').setAttribute('aria-label', t('lbl-theme'));
     $('themeToggle').title = t('lbl-theme');
     // The language button shows the language you would switch to.
@@ -228,18 +257,22 @@ function loadStrings() {
 
 $('langToggle').addEventListener('click', function () {
   lang = lang === 'zh' ? 'en' : 'zh';
-  loadStrings().catch(function (e) {
-    setStatus(t('err-internal') + (e && e.message ? ': ' + e.message : ''), true);
-  });
+  glaze.api.settingsSet({ language: lang, lang: lang }).catch(function () {}).then(loadStrings)
+    .catch(function (e) {
+      setStatus(t('err-internal') + (e && e.message ? ': ' + e.message : ''), true);
+    });
 });
 
 // ---- boot -------------------------------------------------------------------
-Promise.all([
-  loadStrings(),
-  glaze.api.appMeta({ lang: lang }),
-  glaze.api.health({})
-]).then(function () {
-  setStatus(t('scan-idle'));
+// Settings first (they decide theme and language), then strings and meta.
+loadSettings().then(function () {
+  return Promise.all([
+    loadStrings(),
+    glaze.api.appMeta({ lang: lang }),
+    glaze.api.health({})
+  ]);
+}).then(function () {
+  if (!noticesText) setStatus(t('scan-idle'));
   bindNav('navServers', 'servers');
   bindNav('navEndpoints', 'endpoints');
   bindNav('navPorts', 'ports');

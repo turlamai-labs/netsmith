@@ -24,6 +24,14 @@
    'op-capture-stack-check "报告本机是否装有报文捕获栈（Npcap / libpcap）。"
    'param-port-check-port "要检查的端口号"
    'param-port-check-proto "协议：tcp 或 udp"
+   'op-settings-get "按引擎实际读到的内容返回持久化设置，附带只需提示一次的通知。"
+   'op-settings-set "把给出的字段合并进持久化设置文件；没给出的字段保持原值。"
+   'param-settings-theme "外观：system（跟随系统）、light 或 dark"
+   'param-settings-language "界面语言：system（跟随系统）、en 或 zh"
+   'param-settings-update-channel "更新通道：stable 或 beta"
+   'param-settings-diagnostics "是否共享诊断信息：true 或 false（默认关闭）"
+   'param-settings-services "服务配置行，JSON 格式：[{id, kind, port, root, readOnly, running}]"
+   'param-settings-endpoints "端点配置行，JSON 格式：[{id, kind, mode, port, host, running}]"
 
    ;; ---- 错误 ----
    'err-ports "端口列表里有一项无法识别。"
@@ -37,7 +45,12 @@
    'err-port-in-use "端口 ~a 已有程序在监听。停掉它，或改用其他端口（例如 ~a）。"
    'err-permission "这一步需要的权限 Netsmith 没有（~a）。Windows 上请以管理员身份运行 Netsmith；macOS / Linux 上请给当前用户授予该权限，或用 sudo 运行。"
    'err-capture-missing "报文捕获需要尚未安装的捕获栈（~a）。Windows 安装 Npcap（npcap.com）；macOS / Linux 安装 libpcap（macOS 系统自带；Linux 安装发行版提供的 libpcap 软件包）。装好之前不会捕获任何报文，Netsmith 也不会假装捕获到了。"
+   'err-settings-write "设置文件无法写入。"
    'err-usage "用法：netsmith <用例> [--键 值 …] [--json]\n      netsmith ops [--json]"
+
+   ;; ---- 通知（只显示一次，在状态栏） ----
+   'note-settings-corrupted "设置文件读不出来，当前使用默认值。保存任意设置后会重新生成它。"
+   'note-services-stopped "上次关闭时正在运行、现在已停止的服务：~a"
 
    ;; ---- 工作台外壳 ----
    'nav-servers "文件服务"

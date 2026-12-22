@@ -19,6 +19,7 @@
          (prefix-in zh: "../i18n/zh.rkt")
          "error.rkt"
          "ops.rkt"
+         "settings.rkt"
          "updater.rkt")
 
 (provide api
@@ -126,8 +127,11 @@
    (app-update-check [lang GString "en"])
    (let ([l (norm-lang lang)])
      ;; Family notify-and-open semantics: a failed check degrades to
-     ;; "up to date", never to a less-verified claim.
-     (define candidate (check-update-signed app-version))
+     ;; "up to date", never to a less-verified claim. The channel is the
+     ;; persisted setting (stable unless the user opted into beta).
+     (define channel
+       (string->symbol (hash-ref (hash-ref (load-settings) 'settings) 'update-channel)))
+     (define candidate (check-update-signed app-version #:channel channel))
      (if candidate
          (hasheq 'ok #t 'update-available #t
                  'version (hash-ref candidate 'version)
@@ -136,6 +140,27 @@
                                  (hash-ref candidate 'version)))
          (hasheq 'ok #t 'update-available #f
                  'phrase (s l 'update-uptodate))))]
+
+  [(POST "api/settings/get" #:returns GValue)
+   (settings-get [lang GString "en"])
+   (cdr (run-op 'settings-get (hash) #:lang (norm-lang lang)))]
+
+  [(POST "api/settings/set" #:returns GValue)
+   (settings-set [theme GString ""]
+                 [language GString ""]
+                 [updateChannel GString ""]
+                 [diagnostics GString ""]
+                 [services GString ""]
+                 [endpoints GString ""]
+                 [lang GString "en"])
+   ;; Empty strings mean "not given" on this route (the page sends only
+   ;; the field it changes).
+   (define raw
+     (for/hash ([k (in-list '("theme" "language" "update-channel" "diagnostics" "services" "endpoints"))]
+                [v (in-list (list theme language updateChannel diagnostics services endpoints))]
+                #:unless (string=? v ""))
+       (values k v)))
+   (cdr (run-op 'settings-set raw #:lang (norm-lang lang)))]
 
   [(POST "api/app/set-appearance" #:returns GValue)
    (app-set-appearance [mode GString "system"])
