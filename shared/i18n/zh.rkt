@@ -1,0 +1,63 @@
+#lang racket/base
+
+;; 简体中文文案。键名稳定；界面真源 = design/prototype/。
+;; 说明文案是产品资产，不是注释：写到一看就懂的程度，并与 en.rkt 逐键对应。
+
+(provide strings)
+
+(define strings
+  (hasheq
+   ;; ---- 应用 ----
+   'app-name "Netsmith"
+   'tagline "agent 原生的网络调试工作台"
+   'update-available "有新版本 ~a。"
+   'update-uptodate "Netsmith 已是最新版本。"
+
+   ;; ---- 用例 ----
+   'op-scan "用连接扫描探测主机上的 TCP 端口：每个端口报 open、closed 或 filtered。"
+   'param-scan-host "主机名或地址"
+   'param-scan-ports "端口：22,80,443 · 1-1024 · common"
+   'param-scan-timeout-ms "每个端口的超时时间（毫秒）"
+   'param-scan-concurrency "同时进行的尝试数"
+
+   ;; ---- 错误 ----
+   'err-ports "端口列表里有一项无法识别。"
+   'err-port-range "端口号在 1 到 65535 之间。"
+   'err-too-many-ports "一次扫描最多 65535 个端口。"
+   'err-host "这个主机名无法解析。"
+   'err-arg "参数 ~a 的类型不对。"
+   'err-missing-arg "缺少必填参数 ~a。"
+   'err-unknown-op "没有名为 ~a 的用例。"
+   'err-internal "引擎发生了未预期的错误。"
+   'err-usage "用法：netsmith <用例> [--键 值 …] [--json]\n      netsmith ops [--json]"
+
+   ;; ---- 工作台外壳 ----
+   'nav-servers "文件服务"
+   'nav-endpoints "端点"
+   'nav-ports "端口"
+   'nav-addresses "地址"
+   'nav-scan "扫描"
+   'lbl-host "主机"
+   'lbl-ports "端口"
+   'lbl-timeout "超时（毫秒）"
+   'lbl-concurrency "并发数"
+   'btn-scan "扫描"
+   'scan-idle "输入要扫描的主机。"
+   'scan-running "正在扫描 ~a 上的 ~a 个端口…"
+   'scan-done "扫描了 ~a 上的 ~a 个端口，用时 ~a 毫秒，~a 个开放。"
+   'col-port "端口"
+   'col-service "服务"
+   'col-state "状态"
+   'tab-scan "扫描"
+   'tab-local-ports "本机端口表"
+   'note-local-ports "本机端口表随第二期主机网络工具一起提供。"
+   'state-open "开放"
+   'state-closed "关闭"
+   'state-filtered "无响应"
+   'summary-open "开放"
+   'summary-closed "关闭"
+   'summary-filtered "无响应"
+   'summary-total "个端口"
+   'st-ready "就绪"
+   'st-scan-done "扫描完成：~a 个端口，~a 个开放，用时 ~a ms"
+   'note-planned "这个工具在后续阶段落地（见 docs/PRODUCT.md）。"))

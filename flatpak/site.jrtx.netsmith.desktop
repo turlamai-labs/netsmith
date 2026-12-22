@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Netsmith
+GenericName=Network debugging workbench
+Comment=File servers, endpoints, port scanning and host network tools
+Exec=Netsmith
+Icon=site.jrtx.netsmith
+Terminal=false
+Categories=Development;Electronics;
