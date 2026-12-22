@@ -25,7 +25,9 @@
          netsmith-app-id
          app-version
          scan-route
-         last-scan-result)
+         last-scan-result
+         set-shell-appearance-setter!
+         set-shell-appearance!)
 
 (define netsmith-app-id "com.turlamai.netsmith")
 (define app-version "0.1.0")
@@ -87,6 +89,23 @@
           'schema "netsmith.ops/1"
           'ops (op-describe-all (norm-lang lang))))
 
+;; ---- shell appearance ------------------------------------------------------
+;; The page's theme and the native window chrome must agree (a light title
+;; bar over dark content reads as "web page in a window"). The desktop entry
+;; registers the window setter here; the route is a no-op without a window
+;; (CLI/MCP) and says so honestly.
+
+(define shell-appearance-setter (box #f))
+
+(define (set-shell-appearance-setter! proc)
+  (set-box! shell-appearance-setter proc))
+
+(define (set-shell-appearance! mode)
+  (define setter (unbox shell-appearance-setter))
+  (hasheq 'ok #t
+          'mode mode
+          'applied (and setter (begin0 #t (setter mode)))))
+
 ;; ---- api -----------------------------------------------------------------
 
 (define-api-routes api
@@ -118,6 +137,13 @@
          (hasheq 'ok #t 'update-available #f
                  'phrase (s l 'update-uptodate))))]
 
+  [(POST "api/app/set-appearance" #:returns GValue)
+   (app-set-appearance [mode GString "system"])
+   (let ([m (string->symbol mode)])
+     (if (memq m '(system light dark))
+         (set-shell-appearance! (symbol->string m))
+         (hasheq 'ok #f 'error-key 'err-arg 'detail mode)))]
+
   [(POST "api/ops/list" #:returns GValue)
    (ops-list [lang GString "en"])
    (ops-route lang)]
@@ -125,7 +151,7 @@
   [(POST "api/scan/run" #:returns GValue)
    (scan-run [host GString]
              [ports GString]
-             [timeoutMs GInt64 "400"]
+             [timeoutMs GInt64 "3000"]
              [concurrency GInt64 "64"]
              [lang GString "en"])
    (scan-route host ports timeoutMs concurrency lang)])

@@ -74,7 +74,7 @@ function applyLang() {
     e.textContent = e.getAttribute(lang === 'zh' ? 'data-zh' : 'data-en');
   });
   $('langToggle').textContent = lang === 'zh' ? 'EN' : '中文';
-  $('themeToggle').setAttribute('aria-label', lang === 'zh' ? '切换主题' : 'Switch theme');
+  $('themeToggle').setAttribute('aria-label', lang === 'zh' ? '切换浅色/深色外观' : 'Switch light/dark appearance');
   $('protoNote').textContent = lang === 'zh' ? '原型 · 固定样例数据' : 'Prototype · fixture data';
   renderServers(); renderServerEvents(); renderAddresses(); renderEpState();
   setStatus(t('st-ready'));
@@ -83,23 +83,29 @@ $('langToggle').addEventListener('click', function () {
   lang = lang === 'zh' ? 'en' : 'zh'; applyLang();
 });
 
-// ---- theme -------------------------------------------------------------------
+// ---- theme (system by default; a user choice pins data-theme) --------------
+var darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+function effectiveDark() {
+  var pinned = document.documentElement.getAttribute('data-theme');
+  return pinned ? pinned === 'dark' : darkQuery.matches;
+}
+function syncThemeIcons() {
+  var dark = effectiveDark();
+  $('iconMoon').style.display = dark ? '' : 'none';
+  $('iconSun').style.display = dark ? 'none' : '';
+}
 (function initTheme() {
   var root = document.documentElement;
   var stored = null;
   try { stored = localStorage.getItem('netsmith-proto-theme'); } catch (e) {}
   if (stored === 'light' || stored === 'dark') root.setAttribute('data-theme', stored);
-  function sync() {
-    var dark = root.getAttribute('data-theme') !== 'light';
-    $('iconMoon').style.display = dark ? '' : 'none';
-    $('iconSun').style.display = dark ? 'none' : '';
-  }
-  sync();
+  syncThemeIcons();
+  darkQuery.addEventListener('change', syncThemeIcons);
   $('themeToggle').addEventListener('click', function () {
-    var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    var next = effectiveDark() ? 'light' : 'dark';
     root.setAttribute('data-theme', next);
     try { localStorage.setItem('netsmith-proto-theme', next); } catch (e) {}
-    sync();
+    syncThemeIcons();
   });
 })();
 
