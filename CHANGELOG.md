@@ -9,6 +9,25 @@ this file's release section.
 
 Unreleased project skeleton — established at project initiation.
 
+### Fixed
+
+- The window no longer repeats the product name: the title bar owns it,
+  so the brand header and tagline inside the page are gone and the
+  content area starts with the task.
+- The page follows the system appearance (`color-scheme: light dark`
+  with `light-dark()` tokens) instead of forcing a dark theme. A theme
+  chosen in the sidebar is remembered and mirrored to the native title
+  bar through the new `api/app/set-appearance` route, so the title bar
+  and the content always agree.
+- Browser defaults that made the window look like a web page are gone:
+  arrow cursors on buttons and navigation, non-selectable UI chrome
+  (tables, logs and inputs stay selectable), thin theme-matched
+  scrollbars, button navigation instead of links.
+- `verify.rkt` gates the shell: no brand header/tagline/link navigation
+  in `public/index.html`, the stylesheet declares system-following
+  colors, and a pinned theme reaches the shell setter.
+- The sidebar language button now switches zh/en at runtime.
+
 ### Added
 
 - Dedicated copy for the three common failures, in Chinese and English with stable keys: a port already in use (names the port and suggests a free one; never names a process it cannot prove), a missing permission (names the permission and how to obtain it on Windows vs macOS/Linux), and a missing capture stack (names Npcap / libpcap and where it comes from). The new port-check and capture-stack-check use cases give the desktop, CLI and MCP the same pre-flight checks.

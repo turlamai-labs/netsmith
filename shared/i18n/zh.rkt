@@ -9,7 +9,8 @@
   (hasheq
    ;; ---- 应用 ----
    'app-name "Netsmith"
-   'tagline "agent 原生的网络调试工作台"
+   'lbl-theme "切换浅色/深色外观"
+   'lbl-language "切换中英文"
    'update-available "有新版本 ~a。"
    'update-uptodate "Netsmith 已是最新版本。"
 

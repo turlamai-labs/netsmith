@@ -10,7 +10,8 @@
   (hasheq
    ;; ---- app ----
    'app-name "Netsmith"
-   'tagline "Agent-native network debugging workbench"
+   'lbl-theme "Switch light/dark appearance"
+   'lbl-language "Switch language"
    'update-available "Version ~a is available."
    'update-uptodate "Netsmith is up to date."
 
