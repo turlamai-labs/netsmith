@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-kit-id="netsmith" data-kit-theme-key="netsmith-theme">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Netsmith — agent 原生的本机网络调试工作台</title>
+    <meta name="description" content="设备接上网线后用的网络调试工作台：TFTP / FTP 文件服务、TCP / UDP 端点、网卡与端口查询、端口扫描和抓包。每个动作都是同一个 Racket 引擎暴露给脚本和 coding agent 的用例，CLI 输出确定性 JSON。开发预览：目前端口扫描可用，尚无安装包。">
+    <link rel="canonical" href="https://netsmith.jrtx.site/">
+    <meta name="theme-color" content="#4fb3a9">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="TurLamAI">
+    <meta property="og:title" content="Netsmith — agent 原生的本机网络调试工作台">
+    <meta property="og:description" content="给网线另一头的设备提供文件服务、收发 TCP / UDP 字节、查本机网卡与端口、扫描和抓包。界面与 agent 共用同一个 Racket 引擎；开发预览，端口扫描已可用。">
+    <meta property="og:url" content="https://netsmith.jrtx.site/">
+    <meta name="twitter:card" content="summary">
+
+    <!-- Theme pre-paint: apply before the stylesheet paints, no flash. -->
+    <script>
+        (function () {
+            var t;
+            try { t = localStorage.getItem('netsmith-theme'); } catch (e) { }
+            if (t !== 'dark' && t !== 'light') {
+                t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+            document.documentElement.dataset.theme = t;
+        })();
+    </script>
+
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23111820'/%3E%3Cg fill='%234fb3a9'%3E%3Crect x='34' y='16' width='13' height='13' rx='3'/%3E%3Crect x='70' y='34' width='13' height='13' rx='3'/%3E%3Crect x='16' y='52' width='13' height='13' rx='3'/%3E%3Crect x='52' y='70' width='13' height='13' rx='3'/%3E%3C/g%3E%3Cg fill='%2327343a'%3E%3Crect x='16' y='16' width='13' height='13' rx='3'/%3E%3Crect x='52' y='16' width='13' height='13' rx='3'/%3E%3Crect x='86' y='16' width='10' height='13' rx='3'/%3E%3Crect x='16' y='34' width='13' height='13' rx='3'/%3E%3Crect x='34' y='34' width='13' height='13' rx='3'/%3E%3Crect x='52' y='34' width='13' height='13' rx='3'/%3E%3Crect x='34' y='52' width='13' height='13' rx='3'/%3E%3Crect x='52' y='52' width='13' height='13' rx='3'/%3E%3Crect x='70' y='52' width='13' height='13' rx='3'/%3E%3Crect x='16' y='70' width='13' height='13' rx='3'/%3E%3Crect x='34' y='70' width='13' height='13' rx='3'/%3E%3Crect x='70' y='70' width='13' height='13' rx='3'/%3E%3C/g%3E%3C/svg%3E">
+    <link rel="stylesheet" href="family.css">
+    <link rel="stylesheet" href="site.css"><!-- per-site sections only -->
+    <link rel="preload" href="fonts/newsreader-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="family.js" defer></script>
+</head>
+
+<body>
+    <header class="kit-nav">
+        <div class="kit-container kit-nav-inner">
+            <a class="kit-brand" href="https://jrtx.site/">
+                <svg class="kit-brand-mark" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#D97757"/><text x="50" y="72" font-size="64" font-weight="700" text-anchor="middle" fill="#FFFFFF" font-family="Georgia,serif">λ</text></svg>
+                <span>TurLamAI</span>
+            </a>
+            <nav class="kit-nav-links" aria-label="Primary navigation">
+                <a href="#features" data-i18n="nav.features">工具</a>
+                <a href="#platform" data-i18n="nav.platform">平台契约</a>
+                <a href="#start" data-i18n="nav.start">从源码运行</a>
+                <a href="https://github.com/turlamai/netsmith" data-i18n="nav.github">GitHub</a>
+            </nav>
+            <div class="kit-nav-actions">
+                <div class="kit-lang">
+                    <button class="kit-lang-btn" type="button" aria-haspopup="true" aria-expanded="false">
+                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c-4.6 4-4.6 8.4 0 12.4 4.6-4 4.6-8.4 0-12.4z"/></svg>
+                        <span class="kit-lang-current">简体中文</span>
+                    </button>
+                    <ul class="kit-lang-menu">
+                        <li><button type="button" data-kit-lang="zh">简体中文</button></li>
+                        <li><button type="button" data-kit-lang="en">English</button></li>
+                    </ul>
+                </div>
+                <button class="kit-icon-btn kit-theme-toggle" type="button" aria-pressed="false" aria-label="Theme">
+                    <svg class="kit-icon-sun" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="4"/><path d="M10 1.5v2M10 16.5v2M1.5 10h2M16.5 10h2M4 4l1.4 1.4M14.6 14.6L16 16M16 4l-1.4 1.4M5.4 14.6L4 16"/></svg>
+                    <svg class="kit-icon-moon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M16.5 12.2A7 7 0 0 1 7.8 3.5a7 7 0 1 0 8.7 8.7z"/></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- Hero: who it is for, what they can do, what is live today -->
+        <section class="kit-hero" id="overview">
+            <div class="kit-container">
+                <span class="kit-eyebrow" data-i18n="hero.eyebrow">开发预览 · 端口扫描已可用 · TFTP / FTP · TCP / UDP · 主机网络 · 抓包随后</span>
+                <h1><span data-i18n="hero.h1a">网线另一头的设备，</span> <span class="kit-accent-word" data-i18n="hero.h1b">在这张台上调试。</span></h1>
+                <p class="kit-lead" data-i18n="hero.lead">Netsmith 是一个 agent 原生的本机网络调试工作台。设备接上网线以后，用它可以给设备提供 TFTP / FTP 文件服务，开 TCP / UDP 端点收发字节，查本机网卡、地址和端口表，做端口扫描和抓包。每个动作同时也是同一个 Racket 引擎暴露给脚本和 coding agent 的用例：人在界面点按钮，agent 跑 CLI，走的是同一段代码。</p>
+                <div class="kit-btn-row">
+                    <a class="kit-btn kit-btn--primary" href="https://github.com/turlamai/netsmith">
+                        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 2.5v10M6 9l4 4 4-4M3.5 16.5h13"/></svg>
+                        <span data-i18n="hero.cta-primary">查看源码与开发进展</span>
+                    </a>
+                    <a class="kit-btn kit-btn--secondary" href="https://jrtx.site/software/" data-i18n="hero.cta-secondary">返回产品目录</a>
+                </div>
+                <p class="kit-hero-meta"><span class="kit-badge" data-i18n="hero.badge">开发预览 · 尚无安装包 · AGPL-3.0 · Racket + C</span></p>
+
+                <div class="hero-visual">
+                    <div class="code-window">
+                        <div class="window-header">
+                            <div class="window-controls" aria-hidden="true"><span class="traffic-light close"></span><span class="traffic-light minimize"></span><span class="traffic-light maximize"></span></div>
+                            <div class="window-title" data-i18n="hero.term-title">netsmith — 真实命令与输出</div>
+                        </div>
+                        <div class="code-body"><span class="prompt">$</span> <span class="cmd">racket app/cli.rkt scan</span> <span class="dim">--host 127.0.0.1 --ports 22,80,443,3389 --timeout-ms 3000 --json</span>
+{"closed":3,"concurrency":64,"durationMs":2037,"filtered":0,"host":"127.0.0.1",
+    "ok":<span class="str">true</span>,"open":1,"ports":[{"port":22,"state":"<span class="flag">closed</span>"},{"port":80,"state":"closed"},
+    {"port":443,"state":"closed"},{"port":3389,"state":"<span class="flag">open</span>"}],
+    "schema":"netsmith.scan/1","timeoutMs":3000,"total":4}
+
+<span class="prompt">$</span> <span class="cmd">racket app/cli.rkt ops --json</span>
+{"ok":<span class="str">true</span>,"ops":[{"name":"<span class="flag">scan</span>","output":"netsmith.scan/1: {…}","params":[…],
+    "permission":"<span class="flag">read</span>","summary":"Scan TCP ports on a host with a connect scan:
+    open, closed or filtered per port."}],"schema":"netsmith.ops/1"}</div>
+                    </div>
+                </div>
+                <p class="kit-hero-meta"><span class="kit-badge" data-i18n="hero.term-caption">真实命令与真实输出：在一台 Windows 本机的回环地址上执行，长行折行显示，省略号处为截断。3389 端口有服务在监听，所以报 open；其余三个端口明确关闭。超时设为 3000 ms 不是随手写的——Windows 上连接一个已关闭的回环端口要约 2 秒才得到拒绝，默认的 400 ms 会把“关闭”判成“无响应”。</span></p>
+            </div>
+        </section>
+
+        <!-- What is live today and what follows -->
+        <section class="kit-section" id="features">
+            <div class="kit-container">
+                <span class="kit-kicker" data-i18n="features.eyebrow">工具</span>
+                <h2 class="kit-h2"><span data-i18n="features.t1">四类工具，</span> <span class="kit-accent-word" data-i18n="features.t2">能用的先上。</span></h2>
+                <p class="kit-lead" data-i18n="features.lead">文件服务、TCP / UDP 端点、主机网络、抓包，按阶段逐个落地；每一项都要先过契约测试和实测才标“可用”。下面写明哪些今天就能跑，哪些还在计划里。</p>
+                <div class="kit-grid kit-grid--3" style="margin-top: 44px;">
+                    <div class="kit-card">
+                        <span class="status status-live" data-i18n="status.live">已可用</span><h3 data-i18n="f1.title">端口扫描</h3>
+                        <p data-i18n="f1.body">对一台主机做 TCP connect 扫描，并发数和每个端口的超时都可以指定。每个端口给出 open、closed、filtered 三种状态之一，而不是笼统的“通 / 不通”。不做需要管理员权限的 SYN 半开扫描。</p>
+                    </div>
+                    <div class="kit-card">
+                        <span class="status status-live" data-i18n="status.live">已可用</span><h3 data-i18n="f2.title">给脚本和 agent 的命令行</h3>
+                        <p data-i18n="f2.body">命令行只是一张用例表的薄适配层：ops 列出每个用例的输入、输出 JSON 结构和所需权限；加 --json 输出确定性 JSON；退出码 0 成功、2 用法错误、3 引擎错误。MCP 服务器随后提供同一张表。</p>
+                    </div>
+                    <div class="kit-card">
+                        <span class="status" data-i18n="status.planned">规划中</span><h3 data-i18n="f3.title">TFTP / FTP 文件服务</h3>
+                        <p data-i18n="f3.body">给设备提供文件，也接收设备传来的文件。TFTP 支持完整的读写两个方向，嵌入式 bootloader 的 tftp get / put 是主要场景；FTP 做最小可用集。根目录、端口和读写权限一次设好。</p>
+                    </div>
+                    <div class="kit-card">
+                        <span class="status" data-i18n="status.planned">规划中</span><h3 data-i18n="f4.title">TCP / UDP 端点</h3>
+                        <p data-i18n="f4.body">开一个服务端或客户端，收发文本或十六进制，定时发送，按行或分隔符组帧。每次收发都记进一份有上限的记录，agent 可以按游标读取，记录满了会给出溢出计数，不会悄悄丢掉。</p>
+                    </div>
+                    <div class="kit-card">
+                        <span class="status" data-i18n="status.planned">规划中</span><h3 data-i18n="f5.title">主机网络查询</h3>
+                        <p data-i18n="f5.body">列出网卡和地址，给一块网卡挂多个 IP，读本机端口表，查路由和 MAC。需要管理员权限的操作在用例表里标明；没有提权时返回结构化的“需要权限”错误，不会静默失败。</p>
+                    </div>
+                    <div class="kit-card">
+                        <span class="status" data-i18n="status.planned">规划中</span><h3 data-i18n="f6.title">流量统计与抓包</h3>
+                        <p data-i18n="f6.body">统计本机网卡流量，捕获报文，构造并发送报文。依赖机器上已有的 Npcap 或 libpcap，不自带驱动；没有安装时明确提示安装方法，不会假装在抓包。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Platform contract -->
+        <section class="kit-section kit-section--alt" id="platform">
+            <div class="kit-container">
+                <span class="kit-kicker" data-i18n="platform.eyebrow">平台契约</span>
+                <h2 class="kit-h2"><span data-i18n="platform.t1">支持矩阵只由</span> <span class="kit-accent-word" data-i18n="platform.t2">实测扩行。</span></h2>
+                <p class="kit-lead" data-i18n="platform.lead">声明 Windows、macOS、Linux 三个平台。协议和领域逻辑是同一份 Racket 代码，系统接口的差异只落在很薄的平台适配层；没有实测过的能力不会出现在矩阵里。</p>
+                <table class="support-table" style="margin-top: 34px;">
+                    <tr><th data-i18n="pf.desktop">桌面工作台</th><td data-i18n="pf.desktop-v">基于 Glaze 的桌面工作台和 Racket 引擎。端口扫描页已经接上真实引擎；其余工具在界面上是明确的占位，没有假按钮</td></tr>
+                    <tr><th data-i18n="pf.platforms">平台</th><td data-i18n="pf.platforms-v">Windows 是主要场景；测试在 Windows、macOS、Linux 三平台的 CI 上都跑。网卡配置、端口表和抓包按平台逐项实测后才列入支持</td></tr>
+                    <tr><th data-i18n="pf.tests">测试</th><td data-i18n="pf.tests-v">48 项引擎与命令行契约测试，每次提交在三个平台上各跑一遍；只访问回环地址，不访问外网</td></tr>
+                    <tr><th data-i18n="pf.input">输入</th><td data-i18n="pf.input-v">主机名或地址；端口列表（22,80,443 这样的枚举、1-1024 这样的区间、或常用端口集）；每个端口的超时；并发数</td></tr>
+                    <tr><th data-i18n="pf.permission">权限</th><td data-i18n="pf.permission-v">端口扫描不需要管理员权限。需要提权的用例在用例表的权限列标明</td></tr>
+                    <tr><th data-i18n="pf.automation">自动化</th><td data-i18n="pf.automation-v">命令行提供 ops 和 scan 两个用例，输出确定性 JSON，退出码 0 / 2 / 3；MCP 服务器在 P4 提供</td></tr>
+                    <tr><th data-i18n="pf.license">许可</th><td data-i18n="pf.license-v">AGPL-3.0，无收费门禁</td></tr>
+                </table>
+                <div class="callout" style="margin-top: 34px;">
+                    <p data-i18n="pf.callout">当前没有可下载的安装包，能用的只有端口扫描和命令行。文件服务、TCP / UDP 端点、主机网络查询和抓包按 P1 到 P4 的顺序落地，每一项以协议往返测试或实机证据为准。声明即承诺：没有实测的能力不上这一页。</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Getting started -->
+        <section class="kit-section" id="start">
+            <div class="kit-container">
+                <span class="kit-kicker" data-i18n="start.eyebrow">从源码运行</span>
+                <h2 class="kit-h2"><span data-i18n="start.t1">三步</span> <span class="kit-accent-word" data-i18n="start.t2">跑起来。</span></h2>
+                <div class="kit-steps" style="margin-top: 44px;">
+                    <div class="kit-step">
+                        <h3 data-i18n="start.s1.title">拉源码、装依赖</h3>
+                        <p data-i18n="start.s1.body">git clone turlamai/netsmith；用 raco pkg 安装 glaze 和 crypto 两个依赖（README 里有带版本号的完整命令）。</p>
+                    </div>
+                    <div class="kit-step">
+                        <h3 data-i18n="start.s2.title">扫一下本机</h3>
+                        <p data-i18n="start.s2.body">racket app/cli.rkt scan --host 127.0.0.1 --ports 22,80,443 --timeout-ms 3000 --json。把端口换成本机正在监听的端口，就能看到 open。</p>
+                    </div>
+                    <div class="kit-step">
+                        <h3 data-i18n="start.s3.title">跑测试、开工作台</h3>
+                        <p data-i18n="start.s3.body">raco test shared/engine/ app/cli.rkt 重新跑完 48 项测试；racket main.rkt 打开工作台，在端口扫描页填主机和端口。</p>
+                    </div>
+                </div>
+                <div class="start-links">
+                    <a href="https://github.com/turlamai/netsmith" data-i18n="start.link-repo">GitHub 仓库 →</a>
+                    <a class="lang-zh" href="https://github.com/turlamai/netsmith/blob/main/README.zh-CN.md" data-i18n="start.link-readme">中文 README →</a>
+                    <a class="lang-en" href="https://github.com/turlamai/netsmith/blob/main/README.md" data-i18n="start.link-readme">README →</a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="kit-footer">
+        <div class="kit-container">
+            <div class="kit-footer-grid">
+                <div>
+                    <a class="kit-brand" href="https://jrtx.site/">
+                        <svg class="kit-brand-mark" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#D97757"/><text x="50" y="72" font-size="64" font-weight="700" text-anchor="middle" fill="#FFFFFF" font-family="Georgia,serif">λ</text></svg>
+                        <span>Netsmith</span>
+                    </a>
+                    <p class="kit-footer-tagline" data-i18n="footer.tagline">agent 原生的本机网络调试工作台。</p>
+                </div>
+                <div>
+                    <h4 data-i18n="footer.product">产品</h4>
+                    <ul>
+                        <li><a href="#features" data-i18n="nav.features">工具</a></li>
+                        <li><a href="#platform" data-i18n="nav.platform">平台契约</a></li>
+                        <li><a href="https://github.com/turlamai/netsmith/releases" data-i18n="footer.releases">版本发布</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 data-i18n="footer.family">家族</h4>
+                    <ul>
+                        <li><a href="https://jrtx.site/software/" data-i18n="footer.portal">全部产品</a></li>
+                        <li><a href="https://patchbay.jrtx.site/">Patchbay</a></li>
+                        <li><a href="https://vernier.jrtx.site/">Vernier</a></li>
+                        <li><a href="https://glaze.jrtx.site/">Glaze</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 data-i18n="footer.legal">条款</h4>
+                    <ul>
+                        <li><a href="https://github.com/turlamai/netsmith/blob/main/LICENSE" data-i18n="footer.license">AGPL-3.0</a></li>
+                        <li><a href="https://github.com/turlamai/netsmith" data-i18n="nav.github">GitHub</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="kit-footer-bottom">
+                <span data-i18n="footer.copyright">© 2026 TurLamAI · Netsmith · 本地优先，隐私默认。</span>
+                <span class="kit-mono">site-kit v1.1.1</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Dictionaries: zh canonical, en complete. -->
+    <script type="application/json" id="kit-i18n">
+    {
+        "zh": {
+            "nav.features": "工具", "nav.platform": "平台契约", "nav.start": "从源码运行", "nav.github": "GitHub",
+            "hero.eyebrow": "开发预览 · 端口扫描已可用 · TFTP / FTP · TCP / UDP · 主机网络 · 抓包随后",
+            "hero.h1a": "网线另一头的设备，",
+            "hero.h1b": "在这张台上调试。",
+            "hero.lead": "Netsmith 是一个 agent 原生的本机网络调试工作台。设备接上网线以后，用它可以给设备提供 TFTP / FTP 文件服务，开 TCP / UDP 端点收发字节，查本机网卡、地址和端口表，做端口扫描和抓包。每个动作同时也是同一个 Racket 引擎暴露给脚本和 coding agent 的用例：人在界面点按钮，agent 跑 CLI，走的是同一段代码。",
+            "hero.cta-primary": "查看源码与开发进展",
+            "hero.cta-secondary": "返回产品目录",
+            "hero.badge": "开发预览 · 尚无安装包 · AGPL-3.0 · Racket + C",
+            "hero.term-title": "netsmith — 真实命令与输出",
+            "hero.term-caption": "真实命令与真实输出：在一台 Windows 本机的回环地址上执行，长行折行显示，省略号处为截断。3389 端口有服务在监听，所以报 open；其余三个端口明确关闭。超时设为 3000 ms 不是随手写的——Windows 上连接一个已关闭的回环端口要约 2 秒才得到拒绝，默认的 400 ms 会把“关闭”判成“无响应”。",
+            "status.live": "已可用", "status.planned": "规划中",
+            "features.eyebrow": "工具",
+            "features.t1": "四类工具，",
+            "features.t2": "能用的先上。",
+            "features.lead": "文件服务、TCP / UDP 端点、主机网络、抓包，按阶段逐个落地；每一项都要先过契约测试和实测才标“可用”。下面写明哪些今天就能跑，哪些还在计划里。",
+            "f1.title": "端口扫描",
+            "f1.body": "对一台主机做 TCP connect 扫描，并发数和每个端口的超时都可以指定。每个端口给出 open、closed、filtered 三种状态之一，而不是笼统的“通 / 不通”。不做需要管理员权限的 SYN 半开扫描。",
+            "f2.title": "给脚本和 agent 的命令行",
+            "f2.body": "命令行只是一张用例表的薄适配层：ops 列出每个用例的输入、输出 JSON 结构和所需权限；加 --json 输出确定性 JSON；退出码 0 成功、2 用法错误、3 引擎错误。MCP 服务器随后提供同一张表。",
+            "f3.title": "TFTP / FTP 文件服务",
+            "f3.body": "给设备提供文件，也接收设备传来的文件。TFTP 支持完整的读写两个方向，嵌入式 bootloader 的 tftp get / put 是主要场景；FTP 做最小可用集。根目录、端口和读写权限一次设好。",
+            "f4.title": "TCP / UDP 端点",
+            "f4.body": "开一个服务端或客户端，收发文本或十六进制，定时发送，按行或分隔符组帧。每次收发都记进一份有上限的记录，agent 可以按游标读取，记录满了会给出溢出计数，不会悄悄丢掉。",
+            "f5.title": "主机网络查询",
+            "f5.body": "列出网卡和地址，给一块网卡挂多个 IP，读本机端口表，查路由和 MAC。需要管理员权限的操作在用例表里标明；没有提权时返回结构化的“需要权限”错误，不会静默失败。",
+            "f6.title": "流量统计与抓包",
+            "f6.body": "统计本机网卡流量，捕获报文，构造并发送报文。依赖机器上已有的 Npcap 或 libpcap，不自带驱动；没有安装时明确提示安装方法，不会假装在抓包。",
+            "platform.eyebrow": "平台契约",
+            "platform.t1": "支持矩阵只由",
+            "platform.t2": "实测扩行。",
+            "platform.lead": "声明 Windows、macOS、Linux 三个平台。协议和领域逻辑是同一份 Racket 代码，系统接口的差异只落在很薄的平台适配层；没有实测过的能力不会出现在矩阵里。",
+            "pf.desktop": "桌面工作台", "pf.desktop-v": "基于 Glaze 的桌面工作台和 Racket 引擎。端口扫描页已经接上真实引擎；其余工具在界面上是明确的占位，没有假按钮",
+            "pf.platforms": "平台", "pf.platforms-v": "Windows 是主要场景；测试在 Windows、macOS、Linux 三平台的 CI 上都跑。网卡配置、端口表和抓包按平台逐项实测后才列入支持",
+            "pf.tests": "测试", "pf.tests-v": "48 项引擎与命令行契约测试，每次提交在三个平台上各跑一遍；只访问回环地址，不访问外网",
+            "pf.input": "输入", "pf.input-v": "主机名或地址；端口列表（22,80,443 这样的枚举、1-1024 这样的区间、或常用端口集）；每个端口的超时；并发数",
+            "pf.permission": "权限", "pf.permission-v": "端口扫描不需要管理员权限。需要提权的用例在用例表的权限列标明",
+            "pf.automation": "自动化", "pf.automation-v": "命令行提供 ops 和 scan 两个用例，输出确定性 JSON，退出码 0 / 2 / 3；MCP 服务器在 P4 提供",
+            "pf.license": "许可", "pf.license-v": "AGPL-3.0，无收费门禁",
+            "pf.callout": "当前没有可下载的安装包，能用的只有端口扫描和命令行。文件服务、TCP / UDP 端点、主机网络查询和抓包按 P1 到 P4 的顺序落地，每一项以协议往返测试或实机证据为准。声明即承诺：没有实测的能力不上这一页。",
+            "start.eyebrow": "从源码运行",
+            "start.t1": "三步",
+            "start.t2": "跑起来。",
+            "start.s1.title": "拉源码、装依赖",
+            "start.s1.body": "git clone turlamai/netsmith；用 raco pkg 安装 glaze 和 crypto 两个依赖（README 里有带版本号的完整命令）。",
+            "start.s2.title": "扫一下本机",
+            "start.s2.body": "racket app/cli.rkt scan --host 127.0.0.1 --ports 22,80,443 --timeout-ms 3000 --json。把端口换成本机正在监听的端口，就能看到 open。",
+            "start.s3.title": "跑测试、开工作台",
+            "start.s3.body": "raco test shared/engine/ app/cli.rkt 重新跑完 48 项测试；racket main.rkt 打开工作台，在端口扫描页填主机和端口。",
+            "start.link-repo": "GitHub 仓库 →",
+            "start.link-readme": "中文 README →",
+            "footer.tagline": "agent 原生的本机网络调试工作台。",
+            "footer.product": "产品", "footer.family": "家族", "footer.legal": "条款",
+            "footer.releases": "版本发布", "footer.portal": "全部产品", "footer.license": "AGPL-3.0",
+            "footer.copyright": "© 2026 TurLamAI · Netsmith · 本地优先，隐私默认。"
+        },
+        "en": {
+            "nav.features": "Tools", "nav.platform": "Platform contract", "nav.start": "Run from source", "nav.github": "GitHub",
+            "hero.eyebrow": "Development preview · port scanning works today · TFTP / FTP · TCP / UDP · host network · capture follows",
+            "hero.h1a": "The device at the other end of the cable,",
+            "hero.h1b": "debugged from one bench.",
+            "hero.lead": "Netsmith is an agent-native network debugging workbench for your own machine. Once a device is on the network cable, it serves files to it over TFTP / FTP, opens TCP / UDP endpoints to send and watch bytes, lists local interfaces, addresses and port tables, scans ports and captures packets. Every action is also a use case the same Racket engine exposes to scripts and coding agents: a person clicks a button, an agent runs the CLI, and both run the same code.",
+            "hero.cta-primary": "Source and development status",
+            "hero.cta-secondary": "Back to the catalog",
+            "hero.badge": "Development preview · no installer yet · AGPL-3.0 · Racket + C",
+            "hero.term-title": "netsmith — real commands and output",
+            "hero.term-caption": "Real commands, real output, run on the loopback address of a Windows machine; long lines are wrapped and the ellipses mark elisions. Port 3389 has a listening service, so it reports open; the other three ports are closed. The 3000 ms timeout is deliberate: on Windows, connecting to a closed loopback port takes about two seconds to be refused, so the default 400 ms would report “closed” as “no response”.",
+            "status.live": "Works today", "status.planned": "Planned",
+            "features.eyebrow": "Tools",
+            "features.t1": "Four kinds of tools;",
+            "features.t2": "the usable one ships first.",
+            "features.lead": "File servers, TCP / UDP endpoints, host network tools and packet capture land phase by phase, and each is marked “works today” only after contract tests and real measurement. Below is what runs now and what is still planned.",
+            "f1.title": "Port scanning",
+            "f1.body": "A TCP connect scan against one host, with a configurable number of attempts in flight and a per-port timeout. Every port reports one of open, closed or filtered instead of a vague “up / down”. No SYN half-open scan, which would need administrator rights.",
+            "f2.title": "A command line for scripts and agents",
+            "f2.body": "The CLI is a thin adapter over one use-case table: ops lists each use case with its inputs, output JSON structure and required permission; --json prints deterministic JSON; exit codes are 0 ok, 2 usage, 3 engine error. An MCP server will expose the same table.",
+            "f3.title": "TFTP / FTP file servers",
+            "f3.body": "Serve files to a device and receive files from it. TFTP covers both read and write directions; an embedded bootloader's tftp get / put is the main scenario. FTP keeps to a minimal command set. Root directory, port and read/write permissions are set once.",
+            "f4.title": "TCP / UDP endpoints",
+            "f4.body": "Open a server or a client, send and receive text or hex, send on a timer, frame by line or delimiter. Every exchange goes into a bounded record that an agent can read with a cursor; when the record is full an overflow counter is reported, nothing is dropped silently.",
+            "f5.title": "Host network tools",
+            "f5.body": "List interfaces and addresses, attach several IPs to one interface, read the local port table, look up routes and MAC addresses. Operations that need administrator rights are marked in the use-case table; without elevation they return a structured “permission required” error instead of failing silently.",
+            "f6.title": "Traffic statistics and capture",
+            "f6.body": "Count traffic per local interface, capture packets, build and send packets. Relies on the Npcap or libpcap already on the machine and ships no driver; when neither is installed it says how to install one instead of pretending to capture.",
+            "platform.eyebrow": "Platform contract",
+            "platform.t1": "The support matrix only grows",
+            "platform.t2": "by measurement.",
+            "platform.lead": "Windows, macOS and Linux are declared. Protocols and domain logic are one Racket code base; system interface differences live in a thin per-platform adapter. Nothing unmeasured appears in the matrix.",
+            "pf.desktop": "Desktop workbench", "pf.desktop-v": "A Glaze desktop workbench over a Racket engine. The port scanning page is wired to the real engine; the other tools are honest placeholders with no fake buttons",
+            "pf.platforms": "Platforms", "pf.platforms-v": "Windows is the primary scenario; tests run in CI on Windows, macOS and Linux. Interface configuration, port tables and capture join the support list per platform once measured",
+            "pf.tests": "Tests", "pf.tests-v": "48 engine and CLI contract tests, run on all three platforms on every commit; loopback addresses only, no external network",
+            "pf.input": "Input", "pf.input-v": "Host name or address; a port list (an enumeration like 22,80,443, a range like 1-1024, or the common set); a per-port timeout; the number of attempts in flight",
+            "pf.permission": "Permissions", "pf.permission-v": "Port scanning needs no administrator rights. Use cases that need elevation are marked in the permission column of the use-case table",
+            "pf.automation": "Automation", "pf.automation-v": "The CLI provides the ops and scan use cases with deterministic JSON and exit codes 0 / 2 / 3; the MCP server arrives in P4",
+            "pf.license": "License", "pf.license-v": "AGPL-3.0, no paid gate",
+            "pf.callout": "There is no downloadable installer yet; port scanning and the CLI are what works today. File servers, TCP / UDP endpoints, host network tools and capture land in the order P1 to P4, each closed on protocol round-trip tests or real-machine evidence. Declaration is commitment: nothing unmeasured appears on this page.",
+            "start.eyebrow": "Run from source",
+            "start.t1": "Three steps",
+            "start.t2": "to run it.",
+            "start.s1.title": "Clone and install",
+            "start.s1.body": "git clone turlamai/netsmith; install the two dependencies, glaze and crypto, with raco pkg (the README carries the full commands with version pins).",
+            "start.s2.title": "Scan this machine",
+            "start.s2.body": "racket app/cli.rkt scan --host 127.0.0.1 --ports 22,80,443 --timeout-ms 3000 --json. Replace the ports with one this machine is listening on and it reports open.",
+            "start.s3.title": "Run the tests, open the workbench",
+            "start.s3.body": "raco test shared/engine/ app/cli.rkt re-runs all 48 tests; racket main.rkt opens the workbench, where the port scanning page takes a host and ports.",
+            "start.link-repo": "GitHub repository →",
+            "start.link-readme": "README →",
+            "footer.tagline": "The agent-native network debugging workbench.",
+            "footer.product": "Product", "footer.family": "Family", "footer.legal": "Legal",
+            "footer.releases": "Releases", "footer.portal": "All products", "footer.license": "AGPL-3.0",
+            "footer.copyright": "© 2026 TurLamAI · Netsmith · Local-first, private by default."
+        }
+    }
+    </script>
+</body>
+
+</html>
