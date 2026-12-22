@@ -1,0 +1,625 @@
+/* Netsmith tokens — the geometry/colour truth source for the workbench UI.
+   Profile: 监控档 (monitor) with the 极客 status line. Desaturated neutral
+   surfaces, one restrained teal accent, tabular numbers in every data
+   column, compact density, fixed column widths so refresh never causes
+   layout jump. Light/dark paired; dark is the default. Semantic names
+   only — decisions live in DESIGN.md. This file is mirrored verbatim to
+   public/shared.css (CI-enforced). */
+
+:root {
+  color-scheme: dark;
+  --bg: #141414;
+  --bg-alt: #181818;
+  --surface-1: #1c1c1c;
+  --surface-2: #242424;
+  --surface-3: #2c2c2c;
+  --bg-selected: #16302f;
+  --inset: #101010;
+  --border: #3a3a3a;
+  --border-strong: #7a7a7a;
+  --text: #ededed;
+  --muted: #a8a8a8;
+  --accent: #4fb3a9;
+  --accent-foreground: #0e1615;
+  --focus: #4fb3a9;
+  --success: #57ab5a;
+  --warning: #c69026;
+  --error: #e5534b;
+  --region: #1a1e22;
+  --region-background: #101316;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono",
+    "Noto Sans Mono CJK SC", monospace;
+  /* Density: compact (监控档). Spacing base 4. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --control-h: 28px;
+  --row-h: 28px;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f2f2f2;
+  --bg-alt: #fafafa;
+  --surface-1: #ffffff;
+  --surface-2: #f5f5f5;
+  --surface-3: #ebebeb;
+  --bg-selected: #d7efec;
+  --inset: #ededed;
+  --border: #cdcdcd;
+  --border-strong: #6f6f6f;
+  --text: #202020;
+  --muted: #5a5a5a;
+  --accent: #1c6b65;
+  --accent-foreground: #ffffff;
+  --focus: #1c6b65;
+  --success: #2c7d32;
+  --warning: #8a6116;
+  --error: #b3362e;
+  --region: #e8edf1;
+  --region-background: #f6f8fa;
+}
+
+* { box-sizing: border-box; }
+
+/* Components set display:flex/grid, so the hidden attribute must win. */
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-direction: column;
+  line-break: strict;
+}
+
+/* ---- shell: topbar, sidebar, main canvas, subordinate panel ---------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-alt);
+  flex: none;
+  height: 44px;
+}
+
+.topbar .brand {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.topbar .tagline {
+  color: var(--muted);
+  font-size: 12px;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.layout {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.sidebar {
+  width: 160px;
+  flex: none;
+  border-right: 1px solid var(--border);
+  background: var(--bg-alt);
+  padding: var(--space-3) var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sidebar a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control-h);
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.sidebar a:hover { background: var(--surface-2); color: var(--text); }
+
+.sidebar a[aria-current="page"] {
+  background: var(--bg-selected);
+  color: var(--text);
+}
+
+.sidebar a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.sidebar svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  gap: var(--space-3);
+  overflow: auto;
+}
+
+/* A view is one tool screen. */
+.view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: var(--space-3);
+}
+
+.view[hidden] { display: none; }
+
+/* A tool with a live subordinate detail panel (event log) splits the
+   main canvas: the list keeps its width, the detail takes the rest. */
+.workbench {
+  display: grid;
+  grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+  gap: var(--space-3);
+  flex: 1;
+  min-height: 0;
+}
+
+.workbench.no-detail { grid-template-columns: minmax(0, 1fr); }
+
+/* Below the comfortable width the detail stacks under the list instead
+   of squeezing both (minimum declared window). */
+@media (max-width: 1000px) {
+  .workbench { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+}
+
+/* ---- panels --------------------------------------------------------- */
+
+.panel {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  min-height: 40px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+  flex: none;
+}
+
+.panel-head .grow {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.panel-body {
+  padding: var(--space-3);
+  min-height: 0;
+  overflow: auto;
+}
+
+.panel-body.flush {
+  padding: 0;
+  overflow: auto;
+}
+
+.panel-foot {
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--border);
+  background: var(--bg-alt);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  flex: none;
+}
+
+/* ---- controls -------------------------------------------------------- */
+
+button {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0 12px;
+  height: var(--control-h);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+button:hover { background: var(--surface-3); }
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+button.primary {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-color: transparent;
+  font-weight: 500;
+}
+
+button.primary:hover { filter: brightness(1.08); }
+
+button.quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+}
+
+button.quiet:hover { background: var(--surface-2); color: var(--text); }
+
+button.destructive { color: var(--error); }
+
+button.destructive:hover { background: var(--surface-2); }
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+input, select {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-2);
+  height: var(--control-h);
+  min-width: 0;
+}
+
+input[type="text"], input[type="number"] { font-family: var(--mono); }
+
+input[aria-invalid="true"] { border-color: var(--error); }
+
+label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.field .hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.field .error-text {
+  font-size: 12px;
+  color: var(--error);
+}
+
+.inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--control-h);
+  font-size: 13px;
+}
+
+.inline-check input { height: auto; }
+
+/* Segmented control: a view switch inside one tool, one selected at a
+   time. Disabled segments carry a reason in title + adjacent text. */
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.seg button {
+  border: none;
+  border-radius: 0;
+  height: 26px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.seg button + button { border-left: 1px solid var(--border); }
+
+.seg button[aria-selected="true"] {
+  background: var(--bg-selected);
+  color: var(--text);
+}
+
+/* ---- instrumentation strip (monitor profile: numbers tell) ---------- */
+
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-1) var(--space-3);
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.strip .metric {
+  white-space: nowrap;
+}
+
+.strip .metric b {
+  font-family: var(--mono);
+  font-weight: 500;
+  color: var(--text);
+  margin-right: 4px;
+}
+
+/* ---- data table ------------------------------------------------------ */
+
+.table-scroll {
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+}
+
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+table.data th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-weight: 500;
+  text-align: left;
+  padding: 0 10px;
+  height: var(--row-h);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+table.data td {
+  padding: 0 10px;
+  height: var(--row-h);
+  border-bottom: 1px solid var(--bg-alt);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+table.data tbody tr:hover { background: var(--surface-2); }
+
+table.data tbody tr.selected { background: var(--bg-selected); }
+
+table.data tbody tr[tabindex]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+/* Column roles: mono + right/left aligned numbers; fixed widths keep
+   refresh from reflowing. */
+td.num, th.num { text-align: right; }
+
+td.mono, th.mono, td.num, th.num, td.hex { font-family: var(--mono); }
+
+/* Multi-line rows (adapter name + description, address stacks) breathe
+   vertically; single-line data rows keep the 28px rhythm. */
+td.wrap { white-space: normal; padding-top: var(--space-1); padding-bottom: var(--space-1); line-height: 20px; }
+
+td.c-port, th.c-port { width: 72px; }
+td.c-state, th.c-state { width: 112px; }
+td.c-svc, th.c-svc { width: 160px; }
+td.c-proto, th.c-proto { width: 56px; }
+td.c-local, th.c-local { width: 200px; }
+td.c-peer, th.c-peer { width: 200px; }
+td.c-pid, th.c-pid { width: 64px; }
+
+/* ---- state pills (shape + text, never colour alone) ------------------ */
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  height: 20px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+.pill.open, .pill.running { color: var(--success); border-color: var(--success); }
+.pill.closed { color: var(--muted); }
+.pill.filtered { color: var(--warning); border-color: var(--warning); }
+.pill.stopped { color: var(--muted); border-style: dashed; }
+.pill.needs-admin { color: var(--warning); border-color: var(--warning); border-style: dashed; }
+
+/* ---- event log (long-running services and endpoints) ---------------- */
+
+.log {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 20px;
+  background: var(--inset);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+  padding: var(--space-1) 0;
+}
+
+.log .row {
+  display: flex;
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
+  white-space: nowrap;
+}
+
+.log .row:hover { background: var(--surface-2); }
+.log .row.selected { background: var(--bg-selected); }
+
+.log .t { color: var(--muted); width: 88px; flex: none; }
+.log .dir { width: 16px; flex: none; text-align: center; }
+.log .dir.in { color: var(--accent); }
+.log .dir.out { color: var(--muted); }
+.log .who { color: var(--muted); width: 160px; flex: none; overflow: hidden; text-overflow: ellipsis; }
+.log .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.log .ok { color: var(--success); }
+.log .fail { color: var(--error); }
+
+/* ---- progress (determinate only when the total is known) ------------- */
+
+.progress {
+  height: 4px;
+  background: var(--surface-3);
+  border-radius: 2px;
+  overflow: hidden;
+  flex: 1;
+  min-width: 80px;
+}
+
+.progress > div {
+  height: 100%;
+  background: var(--accent);
+  width: 0;
+  transition: width 160ms ease-out;
+}
+
+/* ---- empty state: say what lands here, offer the start action -------- */
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  max-width: 52ch;
+  color: var(--muted);
+}
+
+.empty h3 {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  margin: 0;
+}
+
+.empty p { margin: 0; }
+
+/* ---- planned (honest placeholder for a later phase) ------------------ */
+
+.planned {
+  color: var(--muted);
+  max-width: 60ch;
+  margin: 0;
+}
+
+/* ---- status line (极客: what just happened, in place) ----------------- */
+
+.status {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  padding: var(--space-1) var(--space-4);
+  border-top: 1px solid var(--border);
+  background: var(--bg-alt);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: none;
+  height: 24px;
+  line-height: 16px;
+}
+
+.status-line {
+  min-height: 18px;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.status-line.error, .error { color: var(--error); }
+
+/* ---- theme toggle (quiet icon button) -------------------------------- */
+
+.theme-toggle {
+  width: var(--control-h);
+  height: var(--control-h);
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.theme-toggle svg { width: 16px; height: 16px; }
+
+/* ---- motion ------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
