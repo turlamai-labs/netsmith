@@ -2,14 +2,20 @@
 
 // Netsmith prototype shell — fixture-driven and offline. It demonstrates
 // the interaction contract for the four first-phase tools (file servers,
-// endpoints, port scan, addresses); nothing here talks to a network.
-// Review entry: index.html#servers|#endpoints|#ports|#addresses, ?lang=en,
-// theme toggle. Tokens live in shared.css only.
+// endpoints, port scan, addresses) plus the product shell (first run,
+// settings, keyboard map); nothing here talks to a network.
+// Review entry: index.html#servers|#endpoints|#ports|#addresses|#settings,
+// ?lang=en, ?theme=system|dark|light, ?first-run=1. Tokens live in
+// shared.css only.
 
 var lang = 'zh';
 var $ = function (id) { return document.getElementById(id); };
 var T = {
   'st-ready': ['就绪', 'Ready'],
+  'st-first-run': ['还没有服务。默认值已填好，按 Ctrl+Enter 或点“添加服务”开始。', 'No service yet. Defaults are filled in; press Ctrl+Enter or Add service to start.'],
+  'st-srv-added-first': ['服务 ~a 已添加并启动，设备现在可以从这里取文件', 'Service ~a added and started; devices can fetch files from here now'],
+  'st-settings-saved': ['设置已保存', 'Settings saved'],
+  'st-browse': ['原型里不弹系统目录对话框，直接在输入框里填路径', 'The prototype does not open the system folder dialog; type the path instead'],
   'st-scan-running': ['正在扫描 ~a 个端口（~a）…', 'Scanning ~a ports on ~a…'],
   'st-scan-done': ['扫描完成：~a 个端口，~a 个开放，用时 ~a ms', 'Scan finished: ~a ports, ~a open, ~a ms'],
   'st-srv-start': ['服务 ~a 已启动', 'Service ~a started'],
@@ -37,7 +43,12 @@ var T = {
   'ev-timeout': ['对端超时，已重传 3 次后放弃', 'Peer timed out; gave up after 3 retransmits'],
   'ev-connected': ['设备已连接', 'Device connected'],
   'ev-frame': ['AT+VER?\\r\\n', 'AT+VER?\\r\\n'],
-  'ev-reply': ['VER=2.3.1\\r\\n', 'VER=2.3.1\\r\\n']
+  'ev-reply': ['VER=2.3.1\\r\\n', 'VER=2.3.1\\r\\n'],
+  'key-tools': ['切换到文件服务 / 端点 / 端口 / 地址', 'Switch to File servers / Endpoints / Ports / Addresses'],
+  'key-settings': ['打开设置', 'Open Settings'],
+  'key-primary': ['等同当前表单的主动作（添加服务、打开端点、扫描）', 'Same as the main action of the focused form (Add service, Open endpoint, Scan)'],
+  'key-escape': ['关闭已打开的端点', 'Close the open endpoint'],
+  'diag-on': ['开', 'On'], 'diag-off': ['关', 'Off']
 };
 function t(key, args) {
   var s = (T[key] || [key, key])[lang === 'zh' ? 0 : 1];
@@ -67,53 +78,132 @@ function pill(state, label) {
   return p;
 }
 
+// ---- settings state (persisted like the product's settings.json) --------
+var settings = {
+  lang: 'zh',
+  theme: 'system',        // system | light | dark
+  root: 'C:\\Users\\<you>\\netsmith-share',
+  timeout: 3000,
+  channel: 'stable',      // stable | beta
+  diagnostics: false
+};
+(function loadSettings() {
+  var raw = null;
+  try { raw = localStorage.getItem('netsmith-proto-settings'); } catch (e) {}
+  if (!raw) return;
+  try {
+    var s = JSON.parse(raw);
+    Object.keys(settings).forEach(function (k) { if (k in s) settings[k] = s[k]; });
+  } catch (e) {}
+})();
+function saveSettings() {
+  try { localStorage.setItem('netsmith-proto-settings', JSON.stringify(settings)); } catch (e) {}
+}
+
 // ---- language --------------------------------------------------------------
 function applyLang() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
   document.querySelectorAll('[data-zh]').forEach(function (e) {
     e.textContent = e.getAttribute(lang === 'zh' ? 'data-zh' : 'data-en');
   });
-  $('langToggle').textContent = lang === 'zh' ? 'EN' : '中文';
-  $('themeToggle').setAttribute('aria-label', lang === 'zh' ? '切换浅色/深色外观' : 'Switch light/dark appearance');
   $('protoNote').textContent = lang === 'zh' ? '原型 · 固定样例数据' : 'Prototype · fixture data';
-  renderServers(); renderServerEvents(); renderAddresses(); renderEpState();
+  $('epAddrLbl').textContent = lang === 'zh' ? (ep.role === 'client' ? '目标地址' : '监听地址') : (ep.role === 'client' ? 'Peer address' : 'Bind address');
+  renderServers(); renderServerEvents(); renderAddresses(); renderEpState(); renderSettings(); renderKeys();
   setStatus(t('st-ready'));
 }
-$('langToggle').addEventListener('click', function () {
-  lang = lang === 'zh' ? 'en' : 'zh'; applyLang();
-});
+function setLang(l) {
+  lang = l; settings.lang = l; saveSettings(); applyLang();
+}
 
-// ---- theme (system by default; a user choice pins data-theme) --------------
+// ---- theme (system by default; a user choice pins data-theme) -----------
 var darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 function effectiveDark() {
-  var pinned = document.documentElement.getAttribute('data-theme');
-  return pinned ? pinned === 'dark' : darkQuery.matches;
+  return settings.theme === 'system' ? darkQuery.matches : settings.theme === 'dark';
 }
-function syncThemeIcons() {
-  var dark = effectiveDark();
-  $('iconMoon').style.display = dark ? '' : 'none';
-  $('iconSun').style.display = dark ? 'none' : '';
-}
-(function initTheme() {
+function applyTheme() {
   var root = document.documentElement;
-  var stored = null;
-  try { stored = localStorage.getItem('netsmith-proto-theme'); } catch (e) {}
-  if (stored === 'light' || stored === 'dark') root.setAttribute('data-theme', stored);
-  syncThemeIcons();
-  darkQuery.addEventListener('change', syncThemeIcons);
-  $('themeToggle').addEventListener('click', function () {
-    var next = effectiveDark() ? 'light' : 'dark';
-    root.setAttribute('data-theme', next);
-    try { localStorage.setItem('netsmith-proto-theme', next); } catch (e) {}
-    syncThemeIcons();
+  if (settings.theme === 'system') root.removeAttribute('data-theme');
+  else root.setAttribute('data-theme', settings.theme);
+}
+function setTheme(mode) {
+  settings.theme = mode; saveSettings(); applyTheme(); renderSettings();
+}
+darkQuery.addEventListener('change', applyTheme);
+
+// ---- segmented setting controls (radio-like, one selected) --------------
+function segInit(id, onChange) {
+  var seg = $(id);
+  seg.querySelectorAll('button').forEach(function (b, i) {
+    b.addEventListener('click', function () {
+      seg.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-selected', 'false'); x.setAttribute('aria-checked', 'false'); });
+      b.setAttribute('aria-selected', 'true'); b.setAttribute('aria-checked', 'true');
+      onChange(b.hasAttribute('data-value') ? b.getAttribute('data-value') : i);
+    });
   });
-})();
+}
+function segSet(id, value) {
+  $(id).querySelectorAll('button').forEach(function (b) {
+    var on = b.getAttribute('data-value') === String(value);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+}
+segInit('setLang', function (v) { setLang(v); });
+segInit('setTheme', function (v) { setTheme(v); });
+segInit('setChannel', function (v) { settings.channel = v; saveSettings(); });
+
+function renderSettings() {
+  segSet('setLang', lang);
+  segSet('setTheme', settings.theme);
+  segSet('setChannel', settings.channel);
+  if (document.activeElement !== $('setRoot')) $('setRoot').value = settings.root;
+  if (document.activeElement !== $('setTimeout')) $('setTimeout').value = String(settings.timeout);
+  $('setDiag').checked = !!settings.diagnostics;
+  $('lblDiag').textContent = t(settings.diagnostics ? 'diag-on' : 'diag-off');
+}
+$('setRoot').addEventListener('change', function () {
+  settings.root = this.value.trim() || settings.root; saveSettings(); renderSettings(); syncFormDefaults();
+});
+$('setTimeout').addEventListener('change', function () {
+  var n = parseInt(this.value, 10);
+  if (!n || n < 100) { this.setAttribute('aria-invalid', 'true'); this.focus(); return; }
+  this.removeAttribute('aria-invalid');
+  settings.timeout = n; saveSettings(); renderSettings(); syncFormDefaults();
+});
+$('setDiag').addEventListener('change', function () { settings.diagnostics = this.checked; saveSettings(); renderSettings(); });
+// The folder pickers go through the system dialog in the product; the
+// prototype says so instead of faking one.
+$('setRootBrowse').addEventListener('click', function () { setStatus(t('st-browse')); });
+$('srvBrowse').addEventListener('click', function () { setStatus(t('st-browse')); });
+
+function kbd(label) { return '<kbd>' + label + '</kbd>'; }
+var isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
+var mod = isMac ? '⌘' : 'Ctrl';
+function renderKeys() {
+  var rows = [
+    ['1', '2', '3', '4'].map(function (n) { return kbd(mod + '+' + n); }).join(' ').replace(/<\/kbd> <kbd>/g, '</kbd> / <kbd>'),
+    kbd(mod + ','),
+    kbd(mod + ' + Enter'),
+    kbd('Esc')
+  ].map(function (k, i) { return [k, t(['key-tools', 'key-settings', 'key-primary', 'key-escape'][i])]; });
+  var body = $('keysBody');
+  body.textContent = '';
+  rows.forEach(function (r) {
+    var tr = document.createElement('tr');
+    var td = document.createElement('td'); td.innerHTML = r[0]; tr.appendChild(td);
+    tr.appendChild(el('td', null, r[1]));
+    body.appendChild(tr);
+  });
+}
 
 // ---- navigation ----------------------------------------------------------------
-var VIEWS = ['servers', 'endpoints', 'ports', 'addresses'];
+var TOOLS = ['servers', 'endpoints', 'ports', 'addresses'];
+var VIEWS = TOOLS.concat(['settings']);
+var lastTool = 'servers';
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 function show(view) {
   if (VIEWS.indexOf(view) < 0) view = 'servers';
+  if (TOOLS.indexOf(view) >= 0) lastTool = view;
   VIEWS.forEach(function (v) {
     var link = $('nav' + cap(v));
     if (v === view) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
@@ -128,6 +218,7 @@ VIEWS.forEach(function (v) {
 window.addEventListener('hashchange', function () { show((location.hash || '#servers').slice(1)); });
 
 // ---- file servers ---------------------------------------------------------------
+var firstRun = false;   // review entry ?first-run=1: empty list, legal defaults
 var servers = [
   { id: 'tftp-69', kind: 'tftp', port: 69, root: 'D:\\board-images', acc: 'rw', running: true },
   { id: 'ftp-21', kind: 'ftp', port: 21, root: 'D:\\board-images', acc: 'ro', running: false }
@@ -146,10 +237,21 @@ var events = {
 };
 function srvName(s) { return (s.kind === 'tftp' ? 'TFTP' : 'FTP') + ' :' + s.port; }
 function serverById(id) { return servers.filter(function (s) { return s.id === id; })[0]; }
+// The form opens with legal defaults; the root and timeout follow the
+// settings page so there is one place to change them.
+function syncFormDefaults() {
+  if (!$('srvRoot').value || $('srvRoot').getAttribute('data-default') === '1') {
+    $('srvRoot').value = settings.root; $('srvRoot').setAttribute('data-default', '1');
+  }
+  $('scanTimeout').value = String(settings.timeout);
+}
+$('srvRoot').addEventListener('input', function () { this.removeAttribute('data-default'); });
 
 function renderServers() {
   var body = $('serversBody');
   body.textContent = '';
+  $('serversEmpty').hidden = servers.length > 0;
+  $('serversTableWrap').hidden = servers.length === 0;
   servers.forEach(function (s) {
     var tr = document.createElement('tr');
     tr.tabIndex = 0;
@@ -232,12 +334,20 @@ $('addServerForm').addEventListener('submit', function (e) {
   var dup = servers.some(function (s) { return s.kind === kind && s.port === port; });
   if (dup) { setStatus(t('st-srv-dup')); return; }
   var id = kind + '-' + port;
-  servers.push({ id: id, kind: kind, port: port, root: root, acc: acc, running: false });
+  // First run: the defaults are legal, so the one action both adds the
+  // service and starts it (nothing left to switch on).
+  var running = firstRun && servers.length === 0;
+  servers.push({ id: id, kind: kind, port: port, root: root, acc: acc, running: running });
   events[id] = { dropped: 0, rows: [] };
   selectedServer = id;
-  setStatus(t('st-srv-added', [(kind === 'tftp' ? 'TFTP' : 'FTP') + ' :' + port]));
+  setStatus(t(running ? 'st-srv-added-first' : 'st-srv-added', [(kind === 'tftp' ? 'TFTP' : 'FTP') + ' :' + port]));
   $('srvPort').value = '';
+  $('srvRoot').removeAttribute('data-default');
   renderServers(); renderServerEvents();
+});
+// The empty state's action is the form's own action, never a second path.
+$('serversEmptyBtn').addEventListener('click', function () {
+  $('addServerForm').dispatchEvent(new Event('submit', { cancelable: true }));
 });
 
 // ---- endpoints --------------------------------------------------------------------
@@ -418,27 +528,67 @@ function renderAddresses() {
   });
 }
 
-// ---- keyboard: Escape closes the live detail panel -------------------------------
+// ---- keyboard ---------------------------------------------------------------
+// Ctrl/Cmd+1..4 switch tools, Ctrl/Cmd+, opens Settings, Ctrl/Cmd+Enter is
+// the main action of the form that has focus (or the visible view's main
+// form). Escape closes the open endpoint. IME composition is left alone.
 document.addEventListener('keydown', function (e) {
-  if (e.key !== 'Escape') return;
-  if (!ep.open) return;
-  $('openForm').dispatchEvent(new Event('submit', { cancelable: true }));
+  if (e.key === 'Escape') {
+    if (ep.open) $('openForm').dispatchEvent(new Event('submit', { cancelable: true }));
+    return;
+  }
+  if (e.isComposing || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+  var mod = e.ctrlKey || e.metaKey;
+  if (e.key >= '1' && e.key <= '4') {
+    e.preventDefault(); show(TOOLS[Number(e.key) - 1]); focusView(); return;
+  }
+  if (e.key === ',') {
+    e.preventDefault(); show('settings'); focusView(); return;
+  }
+  if (e.key === 'Enter') {
+    e.preventDefault(); runPrimaryAction();
+  }
 });
+function visibleView() {
+  return VIEWS.filter(function (v) { return !$('view' + cap(v)).hidden; })[0] || 'servers';
+}
+function focusView() {
+  var view = $('view' + cap(visibleView()));
+  var target = view.querySelector('input, select, button:not([disabled]), [tabindex="0"]');
+  if (target) target.focus();
+}
+function runPrimaryAction() {
+  var view = $('view' + cap(visibleView()));
+  var form = document.activeElement && document.activeElement.form;
+  // Settings apply at once; there is no main action to run there.
+  if (form && form.id !== 'settingsForm' && view.contains(form)) {
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    return;
+  }
+  form = view.querySelector('form:not(#settingsForm)');
+  if (form) form.dispatchEvent(new Event('submit', { cancelable: true }));
+}
 
 // ---- boot ------------------------------------------------------------------------------
 (function boot() {
   var q = null;
   try { q = new URLSearchParams(location.search); } catch (e) {}
   if (q && q.get('lang') === 'en') lang = 'en';
-  // Review entry: ?theme=dark|light pins the theme for reproducible captures.
-  if (q && (q.get('theme') === 'light' || q.get('theme') === 'dark')) {
-    document.documentElement.setAttribute('data-theme', q.get('theme'));
-    var moon = $('iconMoon'), sun = $('iconSun'), dark = q.get('theme') === 'dark';
-    moon.style.display = dark ? '' : 'none';
-    sun.style.display = dark ? 'none' : '';
+  if (q && (q.get('lang') === 'zh' || q.get('lang') === 'en')) settings.lang = lang;
+  applyTheme();
+  // Review entry: ?theme=dark|light pins the theme for reproducible
+  // captures; ?theme=system follows the OS (the default).
+  if (q && (q.get('theme') === 'light' || q.get('theme') === 'dark' || q.get('theme') === 'system')) setTheme(q.get('theme'));
+  // Review entry: ?first-run=1 shows the first launch — no services, legal
+  // defaults in the form, the empty state with its start action.
+  if (q && q.get('first-run') === '1') {
+    firstRun = true;
+    servers = []; events = {}; selectedServer = null;
   }
+  syncFormDefaults();
   applyLang();
   show((q && q.get('view')) || (location.hash || '#servers').slice(1));
+  if (firstRun) setStatus(t('st-first-run'));
   // Review entry: ?scan=1 runs the fixture scan once so the result state
   // is captured without a click (same affordance as the product's verify).
   if (q && q.get('scan') === '1') $('scanForm').dispatchEvent(new Event('submit', { cancelable: true }));
