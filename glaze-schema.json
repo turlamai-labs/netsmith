@@ -21,6 +21,10 @@
     },
     {
       "method": "POST",
+      "path": "/api/app/set-appearance"
+    },
+    {
+      "method": "POST",
       "path": "/api/ops/list"
     },
     {
@@ -36,6 +40,23 @@
         "parameters": [
           {
             "name": "lang",
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            }
+          }
+        ],
+        "result": {
+          "kind": "scalar",
+          "name": "Value"
+        }
+      },
+      {
+        "errors": [],
+        "name": "appSetAppearance",
+        "parameters": [
+          {
+            "name": "mode",
             "type": {
               "kind": "scalar",
               "name": "String"

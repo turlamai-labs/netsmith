@@ -2,31 +2,38 @@
    Profile: 监控档 (monitor) with the 极客 status line. Desaturated neutral
    surfaces, one restrained teal accent, tabular numbers in every data
    column, compact density, fixed column widths so refresh never causes
-   layout jump. Light/dark paired; dark is the default. Semantic names
-   only — decisions live in DESIGN.md. This file is mirrored verbatim to
-   public/shared.css (CI-enforced). */
+   layout jump. Semantic names only — decisions live in DESIGN.md. This
+   file is mirrored verbatim to public/shared.css (CI-enforced).
+
+   Theme: the page follows the system appearance by default
+   (color-scheme: light dark + light-dark()), so a dark desktop gets a
+   dark page AND a dark native title bar. A user choice is stored as
+   data-theme, which pins color-scheme and is mirrored to the window
+   chrome through api/app/set-appearance. Never hard-code a default
+   theme: a light title bar over dark content is the fastest way to look
+   like a web page in a window. */
 
 :root {
-  color-scheme: dark;
-  --bg: #141414;
-  --bg-alt: #181818;
-  --surface-1: #1c1c1c;
-  --surface-2: #242424;
-  --surface-3: #2c2c2c;
-  --bg-selected: #16302f;
-  --inset: #101010;
-  --border: #3a3a3a;
-  --border-strong: #7a7a7a;
-  --text: #ededed;
-  --muted: #a8a8a8;
-  --accent: #4fb3a9;
-  --accent-foreground: #0e1615;
-  --focus: #4fb3a9;
-  --success: #57ab5a;
-  --warning: #c69026;
-  --error: #e5534b;
-  --region: #1a1e22;
-  --region-background: #101316;
+  color-scheme: light dark;
+  --bg: light-dark(#f2f2f2, #141414);
+  --bg-alt: light-dark(#fafafa, #181818);
+  --surface-1: light-dark(#ffffff, #1c1c1c);
+  --surface-2: light-dark(#f5f5f5, #242424);
+  --surface-3: light-dark(#ebebeb, #2c2c2c);
+  --bg-selected: light-dark(#d7efec, #16302f);
+  --inset: light-dark(#ededed, #101010);
+  --border: light-dark(#cdcdcd, #3a3a3a);
+  --border-strong: light-dark(#6f6f6f, #7a7a7a);
+  --text: light-dark(#202020, #ededed);
+  --muted: light-dark(#5a5a5a, #a8a8a8);
+  --accent: light-dark(#1c6b65, #4fb3a9);
+  --accent-foreground: light-dark(#ffffff, #0e1615);
+  --focus: light-dark(#1c6b65, #4fb3a9);
+  --success: light-dark(#2c7d32, #57ab5a);
+  --warning: light-dark(#8a6116, #c69026);
+  --error: light-dark(#b3362e, #e5534b);
+  --region: light-dark(#e8edf1, #1a1e22);
+  --region-background: light-dark(#f6f8fa, #101316);
   --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono",
     "Noto Sans Mono CJK SC", monospace;
   /* Density: compact (监控档). Spacing base 4. */
@@ -42,28 +49,10 @@
   --row-h: 28px;
 }
 
-:root[data-theme="light"] {
-  color-scheme: light;
-  --bg: #f2f2f2;
-  --bg-alt: #fafafa;
-  --surface-1: #ffffff;
-  --surface-2: #f5f5f5;
-  --surface-3: #ebebeb;
-  --bg-selected: #d7efec;
-  --inset: #ededed;
-  --border: #cdcdcd;
-  --border-strong: #6f6f6f;
-  --text: #202020;
-  --muted: #5a5a5a;
-  --accent: #1c6b65;
-  --accent-foreground: #ffffff;
-  --focus: #1c6b65;
-  --success: #2c7d32;
-  --warning: #8a6116;
-  --error: #b3362e;
-  --region: #e8edf1;
-  --region-background: #f6f8fa;
-}
+/* User choice pins the scheme; light-dark() resolves from here. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
 
 * { box-sizing: border-box; }
 
@@ -84,36 +73,15 @@ body {
   display: flex;
   flex-direction: column;
   line-break: strict;
+  /* Native feel: arrow cursor everywhere, UI chrome not selectable. */
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-/* ---- shell: topbar, sidebar, main canvas, subordinate panel ---------- */
-
-.topbar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-4);
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-alt);
-  flex: none;
-  height: 44px;
-}
-
-.topbar .brand {
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.topbar .tagline {
-  color: var(--muted);
-  font-size: 12px;
-  flex: 1;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+/* ---- shell: sidebar, main canvas, subordinate panel --------------------
+   No in-page brand header: the native title bar already carries the
+   product name, so the content area starts with the task. */
 
 .layout {
   display: flex;
@@ -132,26 +100,32 @@ body {
   gap: 2px;
 }
 
-.sidebar a {
+/* Navigation items are buttons, not links: no hand cursor, no underline,
+   no "open in new tab" — the same control a native sidebar offers. */
+.sidebar .nav-item {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   height: var(--control-h);
   padding: 0 10px;
+  border: none;
   border-radius: var(--radius-md);
+  background: transparent;
   color: var(--muted);
-  text-decoration: none;
+  font: inherit;
   font-size: 13px;
+  text-align: left;
+  width: 100%;
 }
 
-.sidebar a:hover { background: var(--surface-2); color: var(--text); }
+.sidebar .nav-item:hover { background: var(--surface-2); color: var(--text); }
 
-.sidebar a[aria-current="page"] {
+.sidebar .nav-item[aria-current="page"] {
   background: var(--bg-selected);
   color: var(--text);
 }
 
-.sidebar a:focus-visible {
+.sidebar .nav-item:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
@@ -161,6 +135,24 @@ body {
   height: 16px;
   flex: none;
 }
+
+/* Sidebar footer: theme and language, quiet, like a native app's bottom
+   toolbar. Nothing else lives here. */
+.sidebar-foot {
+  margin-top: auto;
+  display: flex;
+  gap: 4px;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.sidebar-foot button {
+  height: 26px;
+  min-width: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
 
 .main {
   flex: 1;
@@ -262,7 +254,7 @@ button {
   border-radius: var(--radius-md);
   padding: 0 12px;
   height: var(--control-h);
-  cursor: pointer;
+  cursor: default;
   white-space: nowrap;
 }
 
@@ -623,3 +615,31 @@ td.c-pid, th.c-pid { width: 64px; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* ---- native feel ------------------------------------------------------------
+   Web defaults that betray a web view: wide web scrollbars, selectable
+   chrome, hand cursors (handled on buttons above). Scrollbars follow
+   the platform's thin overlay look; data the user may want to copy
+   (tables, logs, code, inputs) stays selectable. */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 5px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background-color: var(--muted); }
+
+input, textarea, table.data td, .log, .planned, .empty p {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+input, select, textarea { accent-color: var(--accent); }
