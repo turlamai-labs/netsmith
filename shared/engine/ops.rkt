@@ -26,7 +26,6 @@
          (prefix-in zh: "../i18n/zh.rkt")
          "error.rkt"
          "netcheck.rkt"
-         "scan.rkt")
          "scan.rkt"
          "settings.rkt")
 
@@ -241,9 +240,10 @@
       [(not given)
        (if (arg-spec-required p)
            (raise-netsmith-error 'err-missing-arg #:detail name)
-           (values name (if (string=? type "int")
-                            (as-int (arg-spec-default p) name)
-                            'absent)))]
+           (values name (cond
+                          [(string=? type "int") (as-int (arg-spec-default p) name)]
+                          [(arg-spec-default p)]         ; a declared string default
+                          [else 'absent])))]
       [(string=? type "int") (values name (as-int given name))]
       [(string=? type "bool") (values name (as-bool given name))]
       [(string=? type "json") (values name (as-json given name))]
