@@ -39,6 +39,7 @@ racket app/cli.rkt ops --json          # 用例表：输入、输出、所需权
 
 ## 文档
 
+- 用户文档（安装、第一个场景、工具、CLI、权限、故障排查）：[netsmith.jrtx.site/docs](https://netsmith.jrtx.site/docs/)
 - 产品决策（范围、平台、分期）：[docs/PRODUCT.md](docs/PRODUCT.md)
 - 设计契约与原型：[design/DESIGN.md](design/DESIGN.md)
 - agent 约定：[AGENTS.md](AGENTS.md)
