@@ -116,7 +116,9 @@
 ;; #f means "no update" (up-to-date, unreachable feed or a verification
 ;; failure — a failed check degrades to no news, never to a
 ;; less-verified one). Never raises.
-(define (check-update-signed current-version)
+(define (check-update-signed current-version #:channel [channel 'stable])
+  (unless (memq channel '(stable beta))
+    (raise-arguments-error 'check-update-signed "unknown update channel" "channel" channel))
   (define (platform-symbol)
     (case (system-type 'os)
       [(macosx) 'macos]
@@ -159,7 +161,7 @@
     (define config
       (updater-config app-identifier
                       current-version
-                      'stable
+                      channel
                       (platform-symbol)
                       (architecture-symbol)
                       (embedded-public-key)

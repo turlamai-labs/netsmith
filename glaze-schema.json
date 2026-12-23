@@ -21,6 +21,18 @@
     },
     {
       "method": "POST",
+      "path": "/api/settings/get"
+    },
+    {
+      "method": "POST",
+      "path": "/api/settings/set"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app/set-appearance"
+    },
+    {
+      "method": "POST",
       "path": "/api/ops/list"
     },
     {
@@ -36,6 +48,23 @@
         "parameters": [
           {
             "name": "lang",
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            }
+          }
+        ],
+        "result": {
+          "kind": "scalar",
+          "name": "Value"
+        }
+      },
+      {
+        "errors": [],
+        "name": "appSetAppearance",
+        "parameters": [
+          {
+            "name": "mode",
             "type": {
               "kind": "scalar",
               "name": "String"
@@ -137,6 +166,82 @@
             "type": {
               "kind": "scalar",
               "name": "Int64"
+            }
+          },
+          {
+            "name": "lang",
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            }
+          }
+        ],
+        "result": {
+          "kind": "scalar",
+          "name": "Value"
+        }
+      },
+      {
+        "errors": [],
+        "name": "settingsGet",
+        "parameters": [
+          {
+            "name": "lang",
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            }
+          }
+        ],
+        "result": {
+          "kind": "scalar",
+          "name": "Value"
+        }
+      },
+      {
+        "errors": [],
+        "name": "settingsSet",
+        "parameters": [
+          {
+            "name": "theme",
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            }
+          },
+          {
+            "name": "language",
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            }
+          },
+          {
+            "name": "updateChannel",
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            }
+          },
+          {
+            "name": "diagnostics",
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            }
+          },
+          {
+            "name": "services",
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            }
+          },
+          {
+            "name": "endpoints",
+            "type": {
+              "kind": "scalar",
+              "name": "String"
             }
           },
           {

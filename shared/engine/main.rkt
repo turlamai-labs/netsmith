@@ -19,13 +19,16 @@
          (prefix-in zh: "../i18n/zh.rkt")
          "error.rkt"
          "ops.rkt"
+         "settings.rkt"
          "updater.rkt")
 
 (provide api
          netsmith-app-id
          app-version
          scan-route
-         last-scan-result)
+         last-scan-result
+         set-shell-appearance-setter!
+         set-shell-appearance!)
 
 (define netsmith-app-id "com.turlamai.netsmith")
 (define app-version "0.1.0")
@@ -87,6 +90,23 @@
           'schema "netsmith.ops/1"
           'ops (op-describe-all (norm-lang lang))))
 
+;; ---- shell appearance ------------------------------------------------------
+;; The page's theme and the native window chrome must agree (a light title
+;; bar over dark content reads as "web page in a window"). The desktop entry
+;; registers the window setter here; the route is a no-op without a window
+;; (CLI/MCP) and says so honestly.
+
+(define shell-appearance-setter (box #f))
+
+(define (set-shell-appearance-setter! proc)
+  (set-box! shell-appearance-setter proc))
+
+(define (set-shell-appearance! mode)
+  (define setter (unbox shell-appearance-setter))
+  (hasheq 'ok #t
+          'mode mode
+          'applied (and setter (begin0 #t (setter mode)))))
+
 ;; ---- api -----------------------------------------------------------------
 
 (define-api-routes api
@@ -107,8 +127,11 @@
    (app-update-check [lang GString "en"])
    (let ([l (norm-lang lang)])
      ;; Family notify-and-open semantics: a failed check degrades to
-     ;; "up to date", never to a less-verified claim.
-     (define candidate (check-update-signed app-version))
+     ;; "up to date", never to a less-verified claim. The channel is the
+     ;; persisted setting (stable unless the user opted into beta).
+     (define channel
+       (string->symbol (hash-ref (hash-ref (load-settings) 'settings) 'update-channel)))
+     (define candidate (check-update-signed app-version #:channel channel))
      (if candidate
          (hasheq 'ok #t 'update-available #t
                  'version (hash-ref candidate 'version)
@@ -118,6 +141,34 @@
          (hasheq 'ok #t 'update-available #f
                  'phrase (s l 'update-uptodate))))]
 
+  [(POST "api/settings/get" #:returns GValue)
+   (settings-get [lang GString "en"])
+   (cdr (run-op 'settings-get (hash) #:lang (norm-lang lang)))]
+
+  [(POST "api/settings/set" #:returns GValue)
+   (settings-set [theme GString ""]
+                 [language GString ""]
+                 [updateChannel GString ""]
+                 [diagnostics GString ""]
+                 [services GString ""]
+                 [endpoints GString ""]
+                 [lang GString "en"])
+   ;; Empty strings mean "not given" on this route (the page sends only
+   ;; the field it changes).
+   (define raw
+     (for/hash ([k (in-list '("theme" "language" "update-channel" "diagnostics" "services" "endpoints"))]
+                [v (in-list (list theme language updateChannel diagnostics services endpoints))]
+                #:unless (string=? v ""))
+       (values k v)))
+   (cdr (run-op 'settings-set raw #:lang (norm-lang lang)))]
+
+  [(POST "api/app/set-appearance" #:returns GValue)
+   (app-set-appearance [mode GString "system"])
+   (let ([m (string->symbol mode)])
+     (if (memq m '(system light dark))
+         (set-shell-appearance! (symbol->string m))
+         (hasheq 'ok #f 'error-key 'err-arg 'detail mode)))]
+
   [(POST "api/ops/list" #:returns GValue)
    (ops-list [lang GString "en"])
    (ops-route lang)]
@@ -125,7 +176,7 @@
   [(POST "api/scan/run" #:returns GValue)
    (scan-run [host GString]
              [ports GString]
-             [timeoutMs GInt64 "400"]
+             [timeoutMs GInt64 "3000"]
              [concurrency GInt64 "64"]
              [lang GString "en"])
    (scan-route host ports timeoutMs concurrency lang)])

@@ -13,6 +13,7 @@
 
 (require racket/file
          racket/format
+         racket/runtime-path
          racket/string
          racket/tcp
          glaze
@@ -43,6 +44,36 @@
 
 (define open-port (grab-port))
 
+;; Gate 0: native-shell contract, checked statically so the regression the
+;; user hit (product name painted by the title bar AND repeated inside
+;; the page; hard-coded dark theme) can never come back unnoticed.
+(define-runtime-path public-dir "public")
+(define (read-public name) (file->string (build-path public-dir name)))
+(define index-html (read-public "index.html"))
+(define shared-css (read-public "shared.css"))
+
+(define (absent? pattern text) (not (regexp-match? pattern text)))
+
+(define no-repeated-title?
+  (and (absent? #rx"class=\"topbar\"" index-html)
+       (absent? #rx"class=\"brand\"" index-html)
+       (absent? #rx"class=\"tagline\"" index-html)
+       (absent? #rx"<nav[^>]*>\\s*<a[ >]" index-html)))
+
+(define system-theme-followed?
+  (and (regexp-match? #rx"color-scheme: light dark" shared-css)
+       (absent? #rx"(?m:^\\s*color-scheme: dark;)" shared-css)))
+
+;; The pinned theme must reach the shell: register a recorder, ask the
+;; engine to apply a mode, and check the recorder saw exactly that mode.
+(define seen-modes '())
+(set-shell-appearance-setter! (lambda (mode) (set! seen-modes (cons mode seen-modes))))
+(define appearance-reply (set-shell-appearance! "dark"))
+(define appearance-mirrored?
+  (and (hash-ref appearance-reply 'ok #f)
+       (hash-ref appearance-reply 'applied #f)
+       (equal? (car seen-modes) "dark")))
+
 (define-values (_kind stop)
   (run-app #:public-dir public
            #:api api
@@ -53,6 +84,10 @@
            #:window-state #f
            #:on-ready
            (lambda (wv url)
+             ;; The product registers the real setter (main.rkt); mirror
+             ;; that here so the capture shows the mirrored chrome too.
+             (set-shell-appearance-setter!
+              (lambda (mode) (webview-set-appearance! wv (string->symbol mode))))
              ;; Gate 1: the shell commits in the real WebView.
              (define loaded? (wait-until
                                (lambda () (equal? (webview-title wv) "Netsmith"))
@@ -93,7 +128,10 @@
              (define (shot-ok? path)
                (and path (file-exists? path) (> (file-size path) 0)))
              (set! verdicts
-                   (list (cons 'page-loaded loaded?)
+                   (list (cons 'no-repeated-title no-repeated-title?)
+                         (cons 'system-theme-followed system-theme-followed?)
+                         (cons 'appearance-mirrored appearance-mirrored?)
+                         (cons 'page-loaded loaded?)
                          (cons 'url boot-url-ok?)
                          (cons 'first-run-scanned scanned?)
                          (cons 'scan-capture (shot-ok? shot))

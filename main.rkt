@@ -17,6 +17,13 @@
            #:width 1240
            #:height 820
            #:app-id netsmith-app-id
-           #:window-state #t))
+           #:window-state #t
+           ;; The page's theme toggle drives the native window chrome through
+           ;; this setter so the title bar and the content never disagree.
+           #:on-ready
+           (lambda (wv _url)
+             (set-shell-appearance-setter!
+              (lambda (mode)
+                (webview-set-appearance! wv (string->symbol mode)))))))
 
 (provide api netsmith-app-id public)

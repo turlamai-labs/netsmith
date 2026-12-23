@@ -10,7 +10,8 @@
   (hasheq
    ;; ---- app ----
    'app-name "Netsmith"
-   'tagline "Agent-native network debugging workbench"
+   'lbl-theme "Switch light/dark appearance"
+   'lbl-language "Switch language"
    'update-available "Version ~a is available."
    'update-uptodate "Netsmith is up to date."
 
@@ -24,6 +25,14 @@
    'op-capture-stack-check "Report whether the packet capture stack (Npcap / libpcap) is present on this machine."
    'param-port-check-port "Port number to check"
    'param-port-check-proto "Protocol: tcp or udp"
+   'op-settings-get "Read the persisted settings as the engine sees them, with one-time notices."
+   'op-settings-set "Merge the given fields into the persisted settings file; fields not given keep their value."
+   'param-settings-theme "Appearance: system, light or dark"
+   'param-settings-language "Interface language: system, en or zh"
+   'param-settings-update-channel "Update channel: stable or beta"
+   'param-settings-diagnostics "Share diagnostics: true or false (off by default)"
+   'param-settings-services "Service rows as JSON: [{id, kind, port, root, readOnly, running}]"
+   'param-settings-endpoints "Endpoint rows as JSON: [{id, kind, mode, port, host, running}]"
 
    ;; ---- errors ----
    'err-ports "This port list has an entry that cannot be read."
@@ -37,7 +46,12 @@
    'err-port-in-use "Something is already listening on port ~a. Stop it, or use another port such as ~a."
    'err-permission "This step needs a permission Netsmith does not have (~a). On Windows, run Netsmith as administrator; on macOS or Linux, grant the permission to your user or run it with sudo."
    'err-capture-missing "Packet capture needs a capture stack that is not installed (~a). On Windows, install Npcap from npcap.com; on macOS and Linux, install libpcap (included with macOS; on Linux, the libpcap package from your distribution). Until then nothing is captured, and Netsmith will not pretend otherwise."
+   'err-settings-write "The settings file could not be written."
    'err-usage "usage: netsmith <use-case> [--key value …] [--json]\n       netsmith ops [--json]"
+
+   ;; ---- notices (shown once, in the status bar) ----
+   'note-settings-corrupted "The settings file could not be read, so defaults are in use. Saving any setting replaces it."
+   'note-services-stopped "Running when Netsmith last closed, now stopped: ~a"
 
    ;; ---- workbench shell ----
    'nav-servers "File servers"

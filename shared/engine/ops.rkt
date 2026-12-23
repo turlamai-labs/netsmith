@@ -10,9 +10,13 @@
 ;;
 ;; Permissions:
 ;;   read        — queries and scans; no privilege
+;;   configure   — reads or writes the persisted settings file
 ;;   serve       — binds a listening socket (TFTP, FTP, TCP/UDP endpoints)
 ;;   privileged  — changes host network state or uses raw sockets /
 ;;                 capture; fails with err-privilege when unprivileged
+;;
+;; Argument types: "string", "int" (non-negative), "bool" ("true"/"false")
+;; and "json" (a JSON document, for structured rows such as services).
 
 (require json
          racket/format
@@ -22,7 +26,8 @@
          (prefix-in zh: "../i18n/zh.rkt")
          "error.rkt"
          "netcheck.rkt"
-         "scan.rkt")
+         "scan.rkt"
+         "settings.rkt")
 
 (provide (struct-out op)
          (struct-out arg-spec)
@@ -122,6 +127,72 @@
                            [(windows) "Npcap"]
                            [else "libpcap"])))
      "netsmith.capture-stack/1: {schema, ok, present, expected}"))
+;; ---- settings ---------------------------------------------------------------
+;; The persisted configuration (shared/engine/settings.rkt). `settings-get`
+;; answers the file as the engine sees it plus one-time notices (a file
+;; that fell back to defaults; services that were running when the last
+;; process ended). `settings-set` merges the given fields into the file;
+;; fields not given keep their value.
+
+(define enum-fields
+  (list (cons 'theme '("system" "light" "dark"))
+        (cons 'language '("system" "en" "zh"))
+        (cons 'update-channel '("stable" "beta"))))
+
+;; A value the user asked for must be one the engine knows; an unknown
+;; enum or a row that does not validate is an argument error, never a
+;; silent fallback to a default.
+(define (check-settings merged)
+  (for ([field (in-list enum-fields)])
+    (define value (hash-ref merged (car field)))
+    (unless (member value (cdr field))
+      (raise-netsmith-error 'err-arg #:detail (format "~a=~a" (car field) value))))
+  (for ([key (in-list '(services endpoints))])
+    (define rows (hash-ref merged key))
+    (unless (and (list? rows)
+                 (= (length rows)
+                    (length (normalize-rows rows (if (eq? key 'services)
+                                                     normalize-service
+                                                     normalize-endpoint)))))
+      (raise-netsmith-error 'err-arg #:detail (symbol->string key))))
+  merged)
+
+(register-op!
+ (op 'settings-get
+     'read
+     'op-settings-get
+     '()
+     (lambda (_args)
+       (define loaded (load-settings))
+       (hasheq 'schema "netsmith.settings/1"
+               'ok #t
+               'path (path->string (settings-path))
+               'settings (hash-ref loaded 'settings)
+               'window (read-window-geometry)
+               'notices (hash-ref loaded 'notices)))
+     "netsmith.settings/1: {schema, ok, path, settings:{theme, language, update-channel, diagnostics, services, endpoints}, window, notices:[{key, detail}]}"))
+
+(register-op!
+ (op 'settings-set
+     'configure
+     'op-settings-set
+     (list (arg-spec "theme" "string" #f #f 'param-settings-theme)
+           (arg-spec "language" "string" #f #f 'param-settings-language)
+           (arg-spec "update-channel" "string" #f #f 'param-settings-update-channel)
+           (arg-spec "diagnostics" "bool" #f #f 'param-settings-diagnostics)
+           (arg-spec "services" "json" #f #f 'param-settings-services)
+           (arg-spec "endpoints" "json" #f #f 'param-settings-endpoints))
+     (lambda (args)
+       (define current (hash-ref (load-settings) 'settings))
+       (define merged
+         (for/fold ([s current]) ([key (in-list (sort (hash-keys args) string<?))])
+           (define given (hash-ref args key))
+           (if (eq? given 'absent) s (hash-set s (string->symbol key) given))))
+       (hasheq 'schema "netsmith.settings/1"
+               'ok #t
+               'path (path->string (settings-path))
+               'settings (save-settings! (check-settings merged))))
+     "netsmith.settings/1: {schema, ok, path, settings}"))
 
 ;; ---- table faces ---------------------------------------------------------
 
@@ -145,25 +216,37 @@
 ;; ---- argument checking and dispatch ---------------------------------------
 
 ;; Coerce strings (CLI/MCP argv) to the declared types. A missing required
-;; argument or a type mismatch is an argument error, never a crash.
+;; argument or a type mismatch is an argument error, never a crash. An
+;; optional argument that was not given is 'absent — distinct from #f, so
+;; `--diagnostics false` still means "set it to false".
 (define (coerce-args o raw)
   (define (as-int text name)
     (define n (string->number text))
     (unless (and (exact-integer? n) (not (negative? n)))
       (raise-netsmith-error 'err-arg #:detail name))
     n)
+  (define (as-bool text name)
+    (cond [(string-ci=? text "true") #t]
+          [(string-ci=? text "false") #f]
+          [else (raise-netsmith-error 'err-arg #:detail name)]))
+  (define (as-json text name)
+    (with-handlers ([exn:fail? (lambda (_) (raise-netsmith-error 'err-arg #:detail name))])
+      (string->jsexpr text)))
   (for/hash ([p (in-list (op-params o))])
     (define name (arg-spec-name p))
-    (define int? (string=? (arg-spec-type p) "int"))
+    (define type (arg-spec-type p))
     (define given (hash-ref raw name #f))
     (cond
       [(not given)
        (if (arg-spec-required p)
            (raise-netsmith-error 'err-missing-arg #:detail name)
-           (values name (if int?
-                            (as-int (arg-spec-default p) name)
-                            (arg-spec-default p))))]
-      [int? (values name (as-int given name))]
+           (values name (cond
+                          [(string=? type "int") (as-int (arg-spec-default p) name)]
+                          [(arg-spec-default p)]         ; a declared string default
+                          [else 'absent])))]
+      [(string=? type "int") (values name (as-int given name))]
+      [(string=? type "bool") (values name (as-bool given name))]
+      [(string=? type "json") (values name (as-json given name))]
       [else (values name given)])))
 
 ;; Run a use case with raw string arguments. Returns (cons exit-code jsexpr):

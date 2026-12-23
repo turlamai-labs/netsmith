@@ -40,6 +40,9 @@
                    (format "lang=zh&theme=~a&view=~a" theme view)
                    (cond [(equal? view "ports") "&scan=1"] [(equal? view "endpoints") "&open=1"] [else ""])))
   (webview-navigate wv target)
+  ;; The product mirrors a pinned theme to the window chrome; do the same
+  ;; so the capture shows what the real window looks like.
+  (webview-set-appearance! wv (string->symbol theme))
   (wait-until (lambda () (and (string-contains? (webview-url wv) (format "view=~a" view))
                               (equal? (webview-title wv) "Netsmith · 原型")))
               8000)
