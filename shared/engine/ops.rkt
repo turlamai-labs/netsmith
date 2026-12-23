@@ -25,6 +25,7 @@
          "../i18n/en.rkt"
          (prefix-in zh: "../i18n/zh.rkt")
          "error.rkt"
+         "diagnostics.rkt"
          "netcheck.rkt"
          "scan.rkt"
          "settings.rkt")
@@ -194,6 +195,22 @@
                'settings (save-settings! (check-settings merged))))
      "netsmith.settings/1: {schema, ok, path, settings}"))
 
+;; ---- diagnostics ------------------------------------------------------------
+;; The opt-in local log bundle (shared/engine/diagnostics.rkt). Export is
+;; always a user action and always local: the bundle is written to a path
+;; the user names so it can be read before anyone sends it. With the
+;; `diagnostics` setting off the engine records nothing and the bundle
+;; says so (`logRecorded: false`).
+
+(register-op!
+ (op 'diagnostics-export
+     'read
+     'op-diagnostics-export
+     (list (arg-spec "out" "string" #t #f 'param-diagnostics-out))
+     (lambda (args)
+       (write-diagnostics-bundle! (hash-ref args "out")))
+     "netsmith.diagnostics-export/1: {schema, ok, path, bytes, logRecorded, entries}"))
+
 ;; ---- table faces ---------------------------------------------------------
 
 ;; One row of the table as jsexpr, for `ops --json` and the MCP tool list.
@@ -252,22 +269,31 @@
 ;; Run a use case with raw string arguments. Returns (cons exit-code jsexpr):
 ;;   0 ok · 3 engine error (argument, permission or runtime).
 ;; Keys are localized through the string tables; the raw detail rides along.
+;; Every run — successes and errors alike — lands in the diagnostics ring
+;; when the user has turned diagnostics on; the ring keeps the use case
+;; name, timing and error key, never the arguments.
 (define (run-op name raw-args #:lang [lang "en"])
-  (with-handlers ([exn:fail:netsmith?
-                   (lambda (e)
-                     (cons 3
-                           (hasheq 'schema "netsmith.error/1"
-                                   'ok #f
-                                   'op (symbol->string name)
-                                   'error (symbol->string (exn:fail:netsmith-key e))
-                                   'message (format-arg lang (exn:fail:netsmith-key e)
-                                                       (exn:fail:netsmith-data e))
-                                   'detail (exn:fail:netsmith-data e))))])
-    (define o (hash-ref operations name #f))
-    (unless o
-      (raise-netsmith-error 'err-unknown-op #:detail (symbol->string name)))
-    (define args (coerce-args o raw-args))
-    (cons 0 ((op-run o) args))))
+  (define started (current-inexact-milliseconds))
+  (define result
+    (with-handlers ([exn:fail:netsmith?
+                     (lambda (e)
+                       (cons 3
+                             (hasheq 'schema "netsmith.error/1"
+                                     'ok #f
+                                     'op (symbol->string name)
+                                     'error (symbol->string (exn:fail:netsmith-key e))
+                                     'message (format-arg lang (exn:fail:netsmith-key e)
+                                                         (exn:fail:netsmith-data e))
+                                     'detail (exn:fail:netsmith-data e))))])
+      (define o (hash-ref operations name #f))
+      (unless o
+        (raise-netsmith-error 'err-unknown-op #:detail (symbol->string name)))
+      (define args (coerce-args o raw-args))
+      (cons 0 ((op-run o) args))))
+  (record-op! name (car result) (- (current-inexact-milliseconds) started)
+              (and (= 3 (car result))
+                   (string->symbol (hash-ref (cdr result) 'error))))
+  result)
 
 ;; Error messages may take the detail as a format argument (~a). A list
 ;; detail supplies one argument per element (err-port-in-use names the

@@ -19,6 +19,14 @@ Unreleased project skeleton — established at project initiation.
   the persisted channel. A file that cannot be read falls back to
   defaults with a visible notice; services that were running when the
   app last closed are reported as stopped, never as still running.
+- Diagnostics are opt-in and local (issue #9). With the `diagnostics`
+  setting on, the engine keeps a bounded log of use-case runs (name,
+  time, duration, exit code, error key — never the arguments). The new
+  `diagnostics-export` use case writes a bundle to a path the user
+  names so it can be inspected before anyone sends it; the bundle never
+  contains paths, file names, hosts, scanned ports, traffic or
+  credentials. README documents what it contains and what it never
+  contains (English and Chinese).
 
 ### Fixed
 
