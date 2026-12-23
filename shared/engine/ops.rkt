@@ -21,6 +21,7 @@
          "../i18n/en.rkt"
          (prefix-in zh: "../i18n/zh.rkt")
          "error.rkt"
+         "netcheck.rkt"
          "scan.rkt")
 
 (provide (struct-out op)
@@ -30,6 +31,7 @@
          op-describe
          op-describe-all
          run-op
+         format-arg
          localize)
 
 (struct arg-spec (name type required default description) #:transparent)
@@ -77,6 +79,49 @@
                             (round (- (current-inexact-milliseconds) started)))
                'ports rows))
      "netsmith.scan/1: {schema, ok, host, timeoutMs, concurrency, total, open, closed, filtered, durationMs, ports:[{port, state}]}"))
+
+;; ---- port check -----------------------------------------------------------
+;; The pre-flight for every service and endpoint: can this port be bound?
+;; The answer is proven by a bind attempt, never by a guess, and no
+;; process is named — a failed bind does not say who holds the port.
+
+(define (coerce-proto text)
+  (define p (string-downcase (string-trim text)))
+  (unless (member p '("tcp" "udp"))
+    (raise-netsmith-error 'err-arg #:detail "proto"))
+  (string->symbol p))
+
+(register-op!
+ (op 'port-check
+     'read
+     'op-port-check
+     (list (arg-spec "port" "int" #t #f 'param-port-check-port)
+           (arg-spec "proto" "string" #f "tcp" 'param-port-check-proto))
+     (lambda (args)
+       (define port (hash-ref args "port"))
+       (define proto (coerce-proto (hash-ref args "proto")))
+       (define in-use (port-in-use? port proto))
+       (hasheq 'schema "netsmith.port-check/1"
+               'ok #t
+               'port port
+               'proto (symbol->string proto)
+               'inUse in-use
+               'suggested (and in-use (suggest-free-port port proto))))
+     "netsmith.port-check/1: {schema, ok, port, proto, inUse, suggested}"))
+
+(register-op!
+ (op 'capture-stack-check
+     'read
+     'op-capture-stack-check
+     '()
+     (lambda (_args)
+       (hasheq 'schema "netsmith.capture-stack/1"
+               'ok #t
+               'present (capture-stack-present?)
+               'expected (case (system-type 'os)
+                           [(windows) "Npcap"]
+                           [else "libpcap"])))
+     "netsmith.capture-stack/1: {schema, ok, present, expected}"))
 
 ;; ---- table faces ---------------------------------------------------------
 
@@ -141,9 +186,12 @@
     (define args (coerce-args o raw-args))
     (cons 0 ((op-run o) args))))
 
-;; Error messages may take the detail as a format argument (~a).
+;; Error messages may take the detail as a format argument (~a). A list
+;; detail supplies one argument per element (err-port-in-use names the
+;; port and the suggested alternative).
 (define (format-arg lang key detail)
   (define text (localize lang key))
+  (define args (if (list? detail) detail (list detail)))
   (if (regexp-match? #rx"~a" text)
-      (format text (or detail ""))
+      (apply format text (map (lambda (d) (if d d "")) args))
       text))
