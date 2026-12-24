@@ -82,6 +82,5 @@
    'summary-closed "关闭"
    'summary-filtered "无响应"
    'summary-total "个端口"
-   'st-ready "就绪"
    'st-scan-done "扫描完成：~a 个端口，~a 个开放，用时 ~a ms"
    'note-planned "这个工具在后续阶段落地（见 docs/PRODUCT.md）。"))

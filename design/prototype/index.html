@@ -46,6 +46,7 @@
           <div class="panel-head">
             <span class="grow" data-zh="服务" data-en="Services"></span>
             <span id="serversCount" style="font-weight:400;color:var(--muted)"></span>
+            <span class="status-line" id="serversStatus" role="status" aria-live="polite"></span>
           </div>
           <div class="panel-body" style="display:flex;flex-direction:column;gap:12px">
             <form class="field-row" id="addServerForm" autocomplete="off" aria-label="添加服务">
@@ -105,7 +106,7 @@
     <!-- ===================== 端点 ===================== -->
     <section class="view" id="viewEndpoints" hidden>
       <div class="panel">
-        <div class="panel-head"><span class="grow" data-zh="端点" data-en="Endpoint"></span></div>
+        <div class="panel-head"><span class="grow" data-zh="端点" data-en="Endpoint"></span><span class="status-line" id="endpointsStatus" role="status" aria-live="polite"></span></div>
         <div class="panel-body">
           <form class="field-row" id="openForm" autocomplete="off">
             <div class="field">
@@ -228,6 +229,7 @@
         <div class="panel-head">
           <span class="grow" data-zh="网卡与地址" data-en="Adapters and addresses"></span>
           <span class="pill needs-admin" data-zh="改地址需要管理员" data-en="Changing addresses needs admin"></span>
+          <span class="status-line" id="addressesStatus" role="status" aria-live="polite"></span>
         </div>
         <div class="table-scroll">
           <table class="data" id="addrTable">
@@ -244,7 +246,7 @@
   </main>
 </div>
 
-<footer class="status"><span id="statusBar" data-zh="就绪" data-en="Ready"></span><span id="protoNote" style="float:right;opacity:.7"></span></footer>
+<span class="proto-note" id="protoNote"></span>
 
 <script src="app.js"></script>
 </body>
