@@ -4,7 +4,7 @@
 
 面向 macOS、Windows 和 Linux 的 agent 原生网络调试工作台。
 
-[![CI](https://github.com/turlamai/netsmith/actions/workflows/ci.yml/badge.svg)](https://github.com/turlamai/netsmith/actions/workflows/ci.yml) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
+[![CI](https://github.com/turlamai-labs/netsmith/actions/workflows/ci.yml/badge.svg)](https://github.com/turlamai-labs/netsmith/actions/workflows/ci.yml) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 设备接上网线之后要用到的工具都在这里：让设备拉文件的文件服务（TFTP、FTP），收发字节的 TCP/UDP 端点，主机网络工具（网卡、地址、端口表、端口扫描），以及报文捕获。每个动作同时也是同一个 Racket 引擎暴露给脚本和编码 agent 的用例，入口是一个输出确定 JSON 的 CLI 和一个 MCP 服务。
 
@@ -19,10 +19,10 @@
 还没有发布产物。从源码构建运行：
 
 ```bash
-git clone https://github.com/turlamai/netsmith.git
+git clone https://github.com/turlamai-labs/netsmith.git
 cd netsmith
 raco pkg install --auto --no-docs --skip-installed \
-  git+https://github.com/turlamai/glaze.git#3d350ca17b7239ed85d0def7bf1f169fabc5ec1a
+  git+https://github.com/turlamai-labs/glaze.git#3d350ca17b7239ed85d0def7bf1f169fabc5ec1a
 raco pkg install --auto --no-docs --skip-installed crypto
 raco make main.rkt
 racket main.rkt

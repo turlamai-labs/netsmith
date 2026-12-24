@@ -56,7 +56,7 @@
 (define update-public-key-b64 "MCowBQYDK2VwAyEA2NAzr9jqz3X79FL2P07Tie6jHLZQ5ZjTIKspozloP5c=")
 
 (define release-page-base
-  "https://github.com/turlamai/netsmith/releases")
+  "https://github.com/turlamai-labs/netsmith/releases")
 
 ;; The release pipeline pins artifact URLs to the concrete tag; the
 ;; manifest itself lives at the moving "latest" location.
@@ -68,8 +68,8 @@
 ;; China. The edge is tried first and GitHub remains the fallback; nothing
 ;; about trust changes, because the manifest signature and the artifact
 ;; SHA-256 are verified whichever host delivered the bytes.
-(define edge-release-base "https://dl.jrtx.site/turlamai/netsmith/releases")
-(define github-release-base "https://github.com/turlamai/netsmith/releases")
+(define edge-release-base "https://dl.jrtx.site/turlamai-labs/netsmith/releases")
+(define github-release-base "https://github.com/turlamai-labs/netsmith/releases")
 
 (define (manifest-override)
   (define override (getenv "NETSMITH_UPDATE_MANIFEST"))

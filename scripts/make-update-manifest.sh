@@ -50,7 +50,7 @@ fi
 [[ -f "$KEY" ]] || {
   echo "error: missing signing key $KEY (see scripts/update-keys.sh)" >&2; exit 1; }
 
-BASE_URL="${RELEASE_ASSET_BASE_URL:-https://github.com/turlamai/netsmith/releases/download/$TAG}"
+BASE_URL="${RELEASE_ASSET_BASE_URL:-https://github.com/turlamai-labs/netsmith/releases/download/$TAG}"
 KEY_ID="netsmith-2026-12"
 
 SCRIPT="$(mktemp "${TMPDIR:-/tmp}/netsmith-manifest-XXXXXX.rkt")"
