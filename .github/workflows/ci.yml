@@ -27,7 +27,7 @@ jobs:
       # Family pin: the glaze commit this slice was built against (the
       # release legs use the same pin).
       - name: Install glaze
-        run: raco pkg install --auto --no-docs --skip-installed git+https://github.com/turlamai/glaze.git#3d350ca17b7239ed85d0def7bf1f169fabc5ec1a
+        run: raco pkg install --auto --no-docs --skip-installed git+https://github.com/turlamai-labs/glaze.git#3d350ca17b7239ed85d0def7bf1f169fabc5ec1a
 
       # the updater verifies manifests through the crypto package (libcrypto
       # FFI bundled with the Racket distribution)

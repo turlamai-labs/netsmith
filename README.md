@@ -4,7 +4,7 @@
 
 An agent-native network debugging workbench for macOS, Windows and Linux.
 
-[![CI](https://github.com/turlamai/netsmith/actions/workflows/ci.yml/badge.svg)](https://github.com/turlamai/netsmith/actions/workflows/ci.yml) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
+[![CI](https://github.com/turlamai-labs/netsmith/actions/workflows/ci.yml/badge.svg)](https://github.com/turlamai-labs/netsmith/actions/workflows/ci.yml) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 Netsmith is the toolbox you reach for when a device is on the other end of a
 network cable: file servers (TFTP, FTP) the device can pull from, TCP/UDP
@@ -27,10 +27,10 @@ land with the phases in `docs/PRODUCT.md`. No installers are published yet.
 No release assets are published yet. Build and run from source:
 
 ```bash
-git clone https://github.com/turlamai/netsmith.git
+git clone https://github.com/turlamai-labs/netsmith.git
 cd netsmith
 raco pkg install --auto --no-docs --skip-installed \
-  git+https://github.com/turlamai/glaze.git#3d350ca17b7239ed85d0def7bf1f169fabc5ec1a
+  git+https://github.com/turlamai-labs/glaze.git#3d350ca17b7239ed85d0def7bf1f169fabc5ec1a
 raco pkg install --auto --no-docs --skip-installed crypto
 raco make main.rkt
 racket main.rkt

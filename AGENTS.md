@@ -32,7 +32,7 @@ before merging an API change.
 
 ```bash
 raco pkg install --auto --no-docs --skip-installed \
-  git+https://github.com/turlamai/glaze.git#3d350ca17b7239ed85d0def7bf1f169fabc5ec1a
+  git+https://github.com/turlamai-labs/glaze.git#3d350ca17b7239ed85d0def7bf1f169fabc5ec1a
 raco pkg install --auto --no-docs --skip-installed crypto
 raco make main.rkt
 raco test shared/engine/ app/cli.rkt
