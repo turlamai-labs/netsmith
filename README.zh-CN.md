@@ -37,6 +37,21 @@ racket app/cli.rkt scan --host 127.0.0.1 --ports 22,80,443 --json
 racket app/cli.rkt ops --json          # 用例表：输入、输出、所需权限
 ```
 
+## 诊断与隐私
+
+Netsmith 默认不收集任何东西：联网只有更新检查和你自己发起的动作。“共享诊断信息”开关（默认关）也不会发送任何内容，它只是允许引擎在本机记一小段运行日志——哪个用例、什么时候、用了多久、退出码和错误码，不记参数。
+
+想看这段日志，先导出到你指定的文件，看过再决定：
+
+```bash
+racket app/cli.rkt settings-set --diagnostics true
+racket app/cli.rkt diagnostics-export --out ./netsmith-diagnostics.json
+```
+
+文件里有：应用版本、平台（操作系统、架构、Racket 版本）、捕获栈是否就位、通用设置（主题、语言、更新通道、诊断开关）、服务与端点的形状（类型、端口、是否只读、是否运行中）、一次性提示，以及打开诊断后的运行日志。
+
+不会有：目录路径和文件名、服务根目录、端点主机、扫描过的主机和端口列表、捕获到的报文、任何凭据。诊断关着时日志为空，文件里会写明 `logRecorded: false`，不会把“没记”说成“没出事”。
+
 ## 文档
 
 - 产品决策（范围、平台、分期）：[docs/PRODUCT.md](docs/PRODUCT.md)

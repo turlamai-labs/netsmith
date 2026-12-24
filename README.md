@@ -46,6 +46,32 @@ racket app/cli.rkt scan --host 127.0.0.1 --ports 22,80,443 --json
 racket app/cli.rkt ops --json          # the use-case table: inputs, outputs, permissions
 ```
 
+## Diagnostics and privacy
+
+Netsmith collects nothing by default. The only network access is the
+update check and actions you start yourself. The "Send diagnostics"
+switch (off by default) does not send anything either: it only lets the
+engine keep a short local log of what it ran — which use case, when, how
+long, the exit code and the error key, never the arguments.
+
+To look at that log, export it to a file you choose and read it first:
+
+```bash
+racket app/cli.rkt settings-set --diagnostics true
+racket app/cli.rkt diagnostics-export --out ./netsmith-diagnostics.json
+```
+
+The bundle contains: the app version, the platform (OS, architecture,
+Racket version), whether the capture stack is present, the general
+settings (theme, language, update channel, the diagnostics switch), the
+shape of your services and endpoints (kind, port, read-only, running),
+one-time notices, and the run log when diagnostics are on.
+
+It never contains: directory paths and file names, service root folders,
+endpoint hosts, scanned hosts and port lists, captured traffic, or
+credentials. With diagnostics off the log is empty and the bundle says
+so (`logRecorded: false`); nothing is implied about a quiet run.
+
 ## Documentation
 
 - Product decisions (scope, platforms, phases): [docs/PRODUCT.md](docs/PRODUCT.md)
