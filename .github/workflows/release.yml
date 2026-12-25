@@ -206,9 +206,7 @@ jobs:
       matrix:
         include:
           - arch: arm64
-            runner: macos-latest
-          - arch: x64
-            runner: macos-15-intel
+            runner: [self-hosted, macos-vmpal]
     steps:
       - uses: actions/checkout@v4
 
@@ -222,10 +220,26 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - uses: Bogdanp/setup-racket@v1.15
+        if: runner.os != 'macOS'
         with:
           architecture: ${{ matrix.arch == 'arm64' && 'arm64' || 'x64' }}
           version: stable
           distribution: full
+      - name: Use Racket on the shared macOS runner
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          # Racket is preinstalled in the VMPal macOS virtual machine.
+          version="stable"
+          case "$version" in stable|current) version=9.3 ;; esac
+          echo "$HOME/tools/racket-$version/bin" >> "$GITHUB_PATH"
+          if [ -d "$HOME/tools/cmake/CMake.app/Contents/bin" ]; then
+            echo "$HOME/tools/cmake/CMake.app/Contents/bin" >> "$GITHUB_PATH"
+          fi
+          # The system openssl is LibreSSL without Ed25519.
+          if [ -d "$HOME/tools/openssl/bin" ]; then
+            echo "$HOME/tools/openssl/bin" >> "$GITHUB_PATH"
+          fi
 
       - name: Install glaze
         run: raco pkg install --auto --no-docs --skip-installed git+https://github.com/turlamai-labs/glaze.git#3d350ca17b7239ed85d0def7bf1f169fabc5ec1a
@@ -523,7 +537,6 @@ jobs:
             linux-x64.tar.gz linux-x64.deb linux-x64.rpm linux-x64.AppImage linux-x64.flatpak \
             linux-arm64.tar.gz linux-arm64.deb linux-arm64.rpm linux-arm64.AppImage linux-arm64.flatpak \
             macos-arm64.dmg macos-arm64.zip \
-            macos-x64.dmg macos-x64.zip \
             windows-x64.msi windows-x64.zip; do
             name="netsmith-$VERSION-$suffix"
             test -s "artifacts/$name" || { echo "::error::Missing or empty $name"; exit 1; }
@@ -594,8 +607,6 @@ jobs:
             release-assets/netsmith-"$VERSION"-linux-arm64.flatpak \
             release-assets/netsmith-"$VERSION"-macos-arm64.dmg \
             release-assets/netsmith-"$VERSION"-macos-arm64.zip \
-            release-assets/netsmith-"$VERSION"-macos-x64.dmg \
-            release-assets/netsmith-"$VERSION"-macos-x64.zip \
             release-assets/netsmith-"$VERSION"-windows-x64.msi \
             release-assets/netsmith-"$VERSION"-windows-x64.zip \
             release-assets/SHA256SUMS \
