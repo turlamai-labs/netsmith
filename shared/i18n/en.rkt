@@ -83,6 +83,5 @@
    'summary-closed "closed"
    'summary-filtered "filtered"
    'summary-total "ports"
-   'st-ready "Ready"
    'st-scan-done "Scan finished: ~a ports, ~a open, ~a ms"
    'note-planned "This tool lands with a later phase (docs/PRODUCT.md)."))

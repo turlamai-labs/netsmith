@@ -242,7 +242,6 @@ function loadStrings() {
     $('lblOpen').textContent = t('summary-open');
     $('lblClosed').textContent = t('summary-closed');
     $('lblFiltered').textContent = t('summary-filtered');
-    $('statusBar').textContent = noticesText || t('st-ready');
     $('themeToggle').setAttribute('aria-label', t('lbl-theme'));
     $('themeToggle').title = t('lbl-theme');
     // The language button shows the language you would switch to.

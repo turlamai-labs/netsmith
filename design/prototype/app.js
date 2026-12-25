@@ -9,7 +9,6 @@
 var lang = 'zh';
 var $ = function (id) { return document.getElementById(id); };
 var T = {
-  'st-ready': ['就绪', 'Ready'],
   'st-scan-running': ['正在扫描 ~a 个端口（~a）…', 'Scanning ~a ports on ~a…'],
   'st-scan-done': ['扫描完成：~a 个端口，~a 个开放，用时 ~a ms', 'Scan finished: ~a ports, ~a open, ~a ms'],
   'st-srv-start': ['服务 ~a 已启动', 'Service ~a started'],
@@ -54,7 +53,9 @@ function now() {
   var p = function (n) { return (n < 10 ? '0' : '') + n; };
   return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) + '.' + String(d.getMilliseconds()).padStart(3, '0');
 }
-function setStatus(text) { $('statusBar').textContent = text; }
+// Action feedback lands in the status line of the view it belongs to, never in a window-wide bar.
+var STATUS_LINES = { servers: 'serversStatus', endpoints: 'endpointsStatus', ports: 'scanStatus', addresses: 'addressesStatus' };
+function setStatus(text) { $(STATUS_LINES[view] || 'scanStatus').textContent = text; }
 function el(tag, cls, text) {
   var e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -77,7 +78,6 @@ function applyLang() {
   $('themeToggle').setAttribute('aria-label', lang === 'zh' ? '切换浅色/深色外观' : 'Switch light/dark appearance');
   $('protoNote').textContent = lang === 'zh' ? '原型 · 固定样例数据' : 'Prototype · fixture data';
   renderServers(); renderServerEvents(); renderAddresses(); renderEpState();
-  setStatus(t('st-ready'));
 }
 $('langToggle').addEventListener('click', function () {
   lang = lang === 'zh' ? 'en' : 'zh'; applyLang();
