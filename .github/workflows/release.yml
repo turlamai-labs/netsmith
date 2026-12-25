@@ -537,7 +537,6 @@ jobs:
             linux-x64.tar.gz linux-x64.deb linux-x64.rpm linux-x64.AppImage linux-x64.flatpak \
             linux-arm64.tar.gz linux-arm64.deb linux-arm64.rpm linux-arm64.AppImage linux-arm64.flatpak \
             macos-arm64.dmg macos-arm64.zip \
-            macos-x64.dmg macos-x64.zip \
             windows-x64.msi windows-x64.zip; do
             name="netsmith-$VERSION-$suffix"
             test -s "artifacts/$name" || { echo "::error::Missing or empty $name"; exit 1; }
@@ -608,8 +607,6 @@ jobs:
             release-assets/netsmith-"$VERSION"-linux-arm64.flatpak \
             release-assets/netsmith-"$VERSION"-macos-arm64.dmg \
             release-assets/netsmith-"$VERSION"-macos-arm64.zip \
-            release-assets/netsmith-"$VERSION"-macos-x64.dmg \
-            release-assets/netsmith-"$VERSION"-macos-x64.zip \
             release-assets/netsmith-"$VERSION"-windows-x64.msi \
             release-assets/netsmith-"$VERSION"-windows-x64.zip \
             release-assets/SHA256SUMS \
