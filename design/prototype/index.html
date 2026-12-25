@@ -29,13 +29,10 @@
     <button type="button" class="nav-item" id="navPorts" data-view="ports" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><span data-zh="端口" data-en="Ports"></span></button>
     <button type="button" class="nav-item" id="navAddresses" data-view="addresses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/></svg><span data-zh="地址" data-en="Addresses"></span></button>
 
-    <div class="sidebar-foot">
-      <button type="button" class="quiet theme-toggle" id="themeToggle" aria-label="切换浅色/深色外观">
-        <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-        <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-      </button>
-      <button type="button" class="quiet" id="langToggle" data-zh="EN" data-en="中文" title="Language"></button>
-    </div>
+    <!-- Settings sits at the bottom of the sidebar like a native app's
+         Preferences entry; language and theme live inside it, not as
+         separate toolbar buttons (one entry per action). -->
+    <button type="button" class="nav-item nav-settings" id="navSettings" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-zh="设置" data-en="Settings"></span></button>
   </nav>
 
   <main class="main">
@@ -55,7 +52,10 @@
               </div>
               <div class="field" style="flex:1;min-width:180px">
                 <label for="srvRoot" data-zh="根目录" data-en="Root"></label>
-                <input id="srvRoot" type="text" value="D:\board-images" spellcheck="false">
+                <div class="field-inline">
+                <input id="srvRoot" type="text" spellcheck="false">
+                <button type="button" class="quiet" id="srvBrowse" data-zh="浏览…" data-en="Browse…"></button>
+                </div>
               </div>
               <div class="field">
                 <label for="srvPort" data-zh="端口" data-en="Port"></label>
@@ -63,11 +63,18 @@
               </div>
               <div class="field">
                 <label for="srvPerm" data-zh="权限" data-en="Access"></label>
-                <select id="srvPerm"><option value="rw" data-zh="读写" data-en="Read + write"></option><option value="ro" data-zh="只读" data-en="Read only"></option></select>
+                <select id="srvPerm"><option value="ro" data-zh="只读" data-en="Read only"></option><option value="rw" data-zh="读写" data-en="Read + write"></option></select>
               </div>
-              <button type="submit" class="primary" data-zh="添加" data-en="Add"></button>
+              <button type="submit" class="primary" id="srvAddBtn" data-zh="添加服务" data-en="Add service"></button>
             </form>
-            <div class="table-scroll">
+            <!-- Empty state: say what lands here and offer the start action
+                 (never "no data"). -->
+            <div class="empty" id="serversEmpty" hidden>
+              <h3 data-zh="还没有服务" data-en="No service yet"></h3>
+              <p data-zh="表单里已经填好默认值：TFTP、端口 69、只读的 netsmith-share 文件夹。点“添加服务”就开始监听，设备可以从这里取文件。" data-en="The form is already filled with safe defaults: TFTP on port 69, serving the read-only netsmith-share folder. Press Add service to start listening; devices fetch files from here."></p>
+              <button type="button" class="primary" id="serversEmptyBtn" data-zh="添加服务" data-en="Add service"></button>
+            </div>
+            <div class="table-scroll" id="serversTableWrap">
               <table class="data" id="serversTable">
                 <thead><tr>
                   <th class="c-svc" data-zh="服务" data-en="Service"></th><th data-zh="根目录" data-en="Root"></th>
@@ -240,6 +247,79 @@
         </div>
       </div>
       <p class="planned" data-zh="第二期提供：给选中的网卡添加或删除 IP、查看本机端口表与路由。需要管理员权限的动作会标出来，未提权时返回结构化错误，不会静默失败。" data-en="Phase 2 adds and removes IPs on the selected adapter, plus the local port table and routes. Actions that need admin are marked; without elevation they return a structured error instead of failing silently."></p>
+    </section>
+
+    <!-- ===================== 设置 ===================== -->
+    <!-- One page, only what people actually change. Settings apply at
+         once; nothing here needs a Save button. -->
+    <section class="view" id="viewSettings" hidden>
+      <div class="panel settings">
+        <div class="panel-head"><span class="grow" data-zh="设置" data-en="Settings"></span></div>
+        <div class="panel-body">
+          <form id="settingsForm" autocomplete="off">
+            <div class="setting-row">
+              <div class="setting-label">
+                <label id="lblLang" data-zh="语言" data-en="Language"></label>
+              </div>
+              <div class="seg" role="radiogroup" id="setLang">
+                <button type="button" role="radio" data-value="zh">中文</button><button type="button" role="radio" data-value="en">English</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-label">
+                <label id="lblTheme" data-zh="主题" data-en="Theme"></label>
+                <p class="hint" data-zh="默认跟随系统；手动选择后会记住。" data-en="Follows the system by default; a manual choice is remembered."></p>
+              </div>
+              <div class="seg" role="radiogroup" id="setTheme">
+                <button type="button" role="radio" data-value="system" data-zh="跟随系统" data-en="System"></button><button type="button" role="radio" data-value="light" data-zh="浅色" data-en="Light"></button><button type="button" role="radio" data-value="dark" data-zh="深色" data-en="Dark"></button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-label">
+                <label for="setRoot" data-zh="默认根目录" data-en="Default root folder"></label>
+                <p class="hint" data-zh="新服务的根目录默认填这里。" data-en="Pre-filled as the root of every new service."></p>
+              </div>
+              <div class="field-inline">
+                <input id="setRoot" type="text" spellcheck="false" aria-labelledby="lblRoot">
+                <button type="button" class="quiet" id="setRootBrowse" data-zh="浏览…" data-en="Browse…"></button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-label">
+                <label for="setTimeout" data-zh="默认超时" data-en="Default timeout"></label>
+                <p class="hint" data-zh="端口扫描和端点等待应答的时间。" data-en="How long scans and endpoints wait for an answer."></p>
+              </div>
+              <div class="field-inline">
+                <input id="setTimeout" type="text" inputmode="numeric" style="width:96px"> <span class="unit">ms</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-label">
+                <label id="lblChannel" data-zh="更新通道" data-en="Update channel"></label>
+                <p class="hint" data-zh="测试通道更早拿到新版本，也可能更不稳定。" data-en="The test channel gets releases earlier and may be less stable."></p>
+              </div>
+              <div class="seg" role="radiogroup" id="setChannel">
+                <button type="button" role="radio" data-value="stable" data-zh="稳定" data-en="Stable"></button><button type="button" role="radio" data-value="beta" data-zh="测试" data-en="Test"></button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-label">
+                <label for="setDiag" data-zh="发送诊断信息" data-en="Send diagnostics"></label>
+                <p class="hint" data-zh="只发送崩溃报告和错误码，不含地址、文件名和内容。默认关闭。" data-en="Crash reports and error codes only — never addresses, file names or contents. Off by default."></p>
+              </div>
+              <label class="switch"><input type="checkbox" id="setDiag" aria-labelledby="lblDiag"><span class="track" aria-hidden="true"></span><span id="lblDiag" class="state" data-zh="关" data-en="Off"></span></label>
+            </div>
+          </form>
+
+          <section class="shortcuts" aria-labelledby="lblKeys">
+            <h3 id="lblKeys" data-zh="键盘快捷键" data-en="Keyboard shortcuts"></h3>
+            <table class="data keys">
+              <thead><tr><th data-zh="按键" data-en="Keys"></th><th data-zh="作用" data-en="Action"></th></tr></thead>
+              <tbody id="keysBody"></tbody>
+            </table>
+          </section>
+        </div>
+      </div>
     </section>
   </main>
 </div>

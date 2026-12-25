@@ -610,6 +610,124 @@ td.c-pid, th.c-pid { width: 64px; }
 
 .theme-toggle svg { width: 16px; height: 16px; }
 
+/* ---- sidebar settings entry (bottom, like a native Preferences item) ---- */
+
+.sidebar .nav-settings { margin-top: auto; }
+
+/* ---- input with a trailing action (browse…), reads as one control ----- */
+
+.field-inline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.field-inline input { flex: 1; }
+
+.unit { font-size: 12px; color: var(--muted); }
+
+/* ---- settings page: label + hint on the left, control on the right,
+   one row per setting, narrow measure (640–720px) --------------------- */
+
+.settings { max-width: 720px; }
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.setting-row:last-child { border-bottom: none; }
+
+.setting-label { max-width: 40ch; }
+
+.setting-label .hint {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Switch: a checkbox with a track; the on/off word is part of the label so
+   the state never depends on color alone. */
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control-h);
+  cursor: default;
+}
+
+.switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+.switch .track {
+  width: 32px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  position: relative;
+  flex: none;
+}
+
+.switch .track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform 120ms ease-out;
+}
+
+.switch input:checked + .track { background: var(--accent); border-color: var(--accent); }
+
+.switch input:checked + .track::after { transform: translateX(14px); background: var(--accent-foreground); }
+
+.switch input:focus-visible + .track { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+.switch .state { font-size: 12px; color: var(--muted); min-width: 2em; }
+
+/* ---- shortcut table at the bottom of settings ------------------------- */
+
+.shortcuts { margin-top: var(--space-5); }
+
+.shortcuts h3 {
+  font-size: 13px;
+  font-weight: 500;
+  margin: 0 0 var(--space-2);
+  color: var(--text);
+}
+
+.keys td:first-child {
+  font-family: var(--mono);
+  white-space: nowrap;
+  width: 1%;
+}
+
+kbd {
+  font: inherit;
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  color: var(--text);
+}
+
 /* ---- motion ------------------------------------------------------------ */
 
 @media (prefers-reduced-motion: reduce) {

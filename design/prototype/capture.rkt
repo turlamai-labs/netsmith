@@ -1,13 +1,14 @@
 #lang racket/base
 
 ;; Prototype capture — opens the design prototype in the real system
-;; WebView (same shell as the product) and captures every tool view in
-;; both themes for review. Fixture data lives in the prototype itself.
+;; WebView (same shell as the product) and captures every tool view, the
+;; settings page and the first-run state in both themes for review.
+;; Fixture data lives in the prototype itself.
 ;;
 ;;   racket capture.rkt <output-dir>
 ;;
-;; Prints the capture paths. The prototype accepts ?lang= and ?theme=
-;; query parameters so each capture is reproducible.
+;; Prints the capture paths. The prototype accepts ?lang=, ?theme=,
+;; ?view= and ?first-run= query parameters so each capture is reproducible.
 
 (require glaze
          racket/file
@@ -21,7 +22,16 @@
                     (find-system-path 'temp-dir)))
 (make-directory* out-dir)
 
-(define views '("servers" "endpoints" "ports" "addresses"))
+;; name, extra query beyond lang/theme/view
+(define shots-spec
+  (list (list "servers" "")
+        (list "endpoints" "&open=1")
+        (list "ports" "&scan=1")
+        (list "addresses" "")
+        (list "settings" "")
+        ;; First launch: no services, legal defaults, empty state with its
+        ;; start action.
+        (list "first-run" "&first-run=1")))
 (define themes '("dark" "light"))
 (define shots '())
 
@@ -32,13 +42,13 @@
           [(>= (current-inexact-milliseconds) deadline) #f]
           [else (sleep 0.15) (loop)])))
 
-(define (capture-view wv base view theme)
+(define (capture-view wv base name theme extra)
   ;; Navigate on the shell-served URL (not a file:// URL) so the WebView
   ;; reloads the page with the new query.
+  (define view (if (string=? name "first-run") "servers" name))
   (define target
     (string-append base (if (regexp-match? #rx"\\?" base) "&" "?")
-                   (format "lang=zh&theme=~a&view=~a" theme view)
-                   (cond [(equal? view "ports") "&scan=1"] [(equal? view "endpoints") "&open=1"] [else ""])))
+                   (format "lang=zh&theme=~a&view=~a~a" theme view extra)))
   (webview-navigate wv target)
   ;; The product mirrors a pinned theme to the window chrome; do the same
   ;; so the capture shows what the real window looks like.
@@ -47,9 +57,9 @@
                               (equal? (webview-title wv) "Netsmith · 原型")))
               8000)
   ;; Let the fixture render (scan results paint on a timer).
-  (sleep (if (equal? view "ports") 1.8 0.5))
-  (webview-capture! wv (build-path out-dir (format "proto-~a-~a.png" view theme)))
-  (set! shots (cons (cons view theme) shots)))
+  (sleep (cond [(equal? name "ports") 1.8] [(equal? name "first-run") 0.5] [else 0.5]))
+  (webview-capture! wv (build-path out-dir (format "proto-~a-~a.png" name theme)))
+  (set! shots (cons (cons name theme) shots)))
 
 (define-values (_kind stop)
   (run-app #:public-dir here
@@ -61,8 +71,8 @@
            #:on-ready
            (lambda (wv url)
              (for ([theme (in-list themes)])
-               (for ([view (in-list views)])
-                 (capture-view wv url view theme)))
+               (for ([spec (in-list shots-spec)])
+                 (capture-view wv url (car spec) theme (cadr spec))))
              (webview-close wv))))
 
 (void (stop))
