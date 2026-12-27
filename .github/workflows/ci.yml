@@ -14,20 +14,30 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [[self-hosted, linux, x64], macos-vmpal, [self-hosted, windows, x64]]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
-      - uses: Bogdanp/setup-racket@v1.15
-        with:
-          version: stable
-          distribution: full
+      - name: Use the Racket preinstalled on the shared runner
+        shell: bash
+        run: |
+          # Racket is preinstalled on every shared self-hosted runner.
+          version="stable"
+          case "$version" in stable|current) version=9.3 ;; esac
+          echo "$HOME/tools/racket-$version/bin" >> "$GITHUB_PATH"
+          if [ -d "$HOME/tools/cmake/CMake.app/Contents/bin" ]; then
+            echo "$HOME/tools/cmake/CMake.app/Contents/bin" >> "$GITHUB_PATH"
+          fi
+          # The system openssl is LibreSSL without Ed25519.
+          if [ -d "$HOME/tools/openssl/bin" ]; then
+            echo "$HOME/tools/openssl/bin" >> "$GITHUB_PATH"
+          fi
 
       # Family pin: the glaze commit this slice was built against (the
       # release legs use the same pin).
       - name: Install glaze
-        run: raco pkg install --auto --no-docs --skip-installed git+https://github.com/turlamai/glaze.git#3d350ca17b7239ed85d0def7bf1f169fabc5ec1a
+        run: raco pkg install --auto --no-docs --skip-installed git+https://github.com/turlamai-labs/glaze.git#3d350ca17b7239ed85d0def7bf1f169fabc5ec1a
 
       # the updater verifies manifests through the crypto package (libcrypto
       # FFI bundled with the Racket distribution)
@@ -50,7 +60,7 @@ jobs:
     # public/shared.css is a verbatim copy of the token truth source
     # (design/prototype/shared.css). The design-sync gate keeps the copy
     # from drifting from the truth.
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     steps:
       - uses: actions/checkout@v4
       - name: Token copy in sync

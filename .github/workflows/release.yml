@@ -19,7 +19,7 @@ permissions:
 jobs:
   validate:
     name: Validate release tag
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     steps:
       - uses: actions/checkout@v4
       - name: Check tag matches VERSION, engine app-version, and CHANGELOG
@@ -51,7 +51,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { arch: x64, runner: ubuntu-latest, racket-arch: x64 }
+          - { arch: x64, runner: [self-hosted, linux, x64], racket-arch: x64 }
           - { arch: arm64, runner: ubuntu-24.04-arm, racket-arch: arm64 }
     steps:
       - uses: actions/checkout@v4
@@ -65,16 +65,8 @@ jobs:
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
-      - uses: Bogdanp/setup-racket@v1.15
-        with:
-          # Each leg builds the architecture it will package (family
-          # convention, macos leg pattern).
-          architecture: ${{ matrix.racket-arch }}
-          version: stable
-          distribution: full
-
       - name: Install glaze
-        run: raco pkg install --auto --no-docs --skip-installed git+https://github.com/turlamai/glaze.git#3d350ca17b7239ed85d0def7bf1f169fabc5ec1a
+        run: raco pkg install --auto --no-docs --skip-installed git+https://github.com/turlamai-labs/glaze.git#3d350ca17b7239ed85d0def7bf1f169fabc5ec1a
 
       # the updater verifies manifests through the crypto package (libcrypto
       # FFI bundled with the Racket distribution)
@@ -195,14 +187,18 @@ jobs:
     name: macOS package (${{ matrix.arch }})
     needs: validate
     runs-on: ${{ matrix.runner }}
+    env:
+      # Signing is on when the Apple credentials are in the repo (the
+      # same five secrets as the rest of the family). A tag release
+      # without them fails closed instead of shipping an ad-hoc DMG.
+      MACOS_SIGNING_CONFIGURED: ${{ secrets.DEVELOPER_ID_P12_B64 != '' && secrets.ASC_KEY_P8_B64 != '' }}
+      IS_TAG_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - arch: arm64
-            runner: macos-latest
-          - arch: x64
-            runner: macos-15-intel
+            runner: [self-hosted, macos-vmpal]
     steps:
       - uses: actions/checkout@v4
 
@@ -215,14 +211,23 @@ jobs:
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
-      - uses: Bogdanp/setup-racket@v1.15
-        with:
-          architecture: ${{ matrix.arch == 'arm64' && 'arm64' || 'x64' }}
-          version: stable
-          distribution: full
+      - name: Use the Racket preinstalled on the shared runner
+        shell: bash
+        run: |
+          # Racket is preinstalled on every shared self-hosted runner.
+          version="stable"
+          case "$version" in stable|current) version=9.3 ;; esac
+          echo "$HOME/tools/racket-$version/bin" >> "$GITHUB_PATH"
+          if [ -d "$HOME/tools/cmake/CMake.app/Contents/bin" ]; then
+            echo "$HOME/tools/cmake/CMake.app/Contents/bin" >> "$GITHUB_PATH"
+          fi
+          # The system openssl is LibreSSL without Ed25519.
+          if [ -d "$HOME/tools/openssl/bin" ]; then
+            echo "$HOME/tools/openssl/bin" >> "$GITHUB_PATH"
+          fi
 
       - name: Install glaze
-        run: raco pkg install --auto --no-docs --skip-installed git+https://github.com/turlamai/glaze.git#3d350ca17b7239ed85d0def7bf1f169fabc5ec1a
+        run: raco pkg install --auto --no-docs --skip-installed git+https://github.com/turlamai-labs/glaze.git#3d350ca17b7239ed85d0def7bf1f169fabc5ec1a
 
       # the updater verifies manifests through the crypto package (libcrypto
       # FFI bundled with the Racket distribution)
@@ -240,10 +245,56 @@ jobs:
           iconutil -c icns "$ICONSET" -o dist/Netsmith.icns
           rm -rf "$ICONSET"
 
-      - name: Package app bundle
+      - name: Provision Developer ID certificate
+        if: env.MACOS_SIGNING_CONFIGURED == 'true'
+        env:
+          DEVELOPER_ID_P12_B64: ${{ secrets.DEVELOPER_ID_P12_B64 }}
+          DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
         run: |
-          # Ad-hoc signed (no Developer ID yet — the Apple-signing rollout
-          # is a separate family workstream; same state as termpilot 0.9.0).
+          set -euo pipefail
+          P12="$RUNNER_TEMP/developer-id.p12"
+          KEYCHAIN="$RUNNER_TEMP/build.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+          printf '%s' "$DEVELOPER_ID_P12_B64" | base64 --decode > "$P12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$P12" -k "$KEYCHAIN" -P "$DEVELOPER_ID_P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+          security list-keychains -s "$KEYCHAIN" $(security list-keychains | tr -d '"')
+          rm -f "$P12"
+          IDENTITY_NAME="$(security find-identity -v -p codesigning "$KEYCHAIN" | grep 'Developer ID Application' | head -1 | sed -E 's/^[^"]*"(.*)"$/\1/')"
+          test -n "$IDENTITY_NAME"
+          echo "MACOS_SIGN_IDENTITY=$IDENTITY_NAME" >> "$GITHUB_ENV"
+
+      - name: Store notarytool keychain profile
+        if: env.MACOS_SIGNING_CONFIGURED == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
+        run: |
+          set -euo pipefail
+          P8="$RUNNER_TEMP/asc-api-key.p8"
+          printf '%s' "$ASC_KEY_P8_B64" | base64 --decode > "$P8"
+          xcrun notarytool store-credentials ASC_NOTARY \
+            --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" --key "$P8"
+          rm -f "$P8"
+
+      - name: Package app bundle (Developer ID signed)
+        if: env.MACOS_SIGNING_CONFIGURED == 'true'
+        run: |
+          raco glaze build \
+            --entry main.rkt \
+            --name Netsmith \
+            --version "$VERSION" \
+            --icon dist/Netsmith.icns \
+            --sign "$MACOS_SIGN_IDENTITY" \
+            --out dist
+
+      - name: Package app bundle (ad-hoc dispatch smoke)
+        if: env.MACOS_SIGNING_CONFIGURED != 'true' && env.IS_TAG_RELEASE != 'true'
+        run: |
           raco glaze build \
             --entry main.rkt \
             --name Netsmith \
@@ -252,15 +303,38 @@ jobs:
             --sign - \
             --out dist
 
+      - name: Release requires signing credentials
+        if: env.MACOS_SIGNING_CONFIGURED != 'true' && env.IS_TAG_RELEASE == 'true'
+        run: |
+          echo "::error::Tag releases must be production-signed: set the macOS signing secrets (DEVELOPER_ID_P12_B64, DEVELOPER_ID_P12_PASSWORD, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_B64) on this repository before tagging."
+          exit 1
+
       - name: Inject app icon (raco exe --icns does not reach the .app wrapper)
         run: |
           APP=dist/Netsmith.app
           cp dist/Netsmith.icns "$APP/Contents/Resources/Netsmith.icns"
           /usr/libexec/PlistBuddy -c "Add :CFBundleIconFile string Netsmith" "$APP/Contents/Info.plist"
-          # Re-sign ad-hoc: the Resources copy invalidated the previous seal.
-          codesign --force --deep --sign - "$APP"
+          # The Resources copy invalidated the previous seal: re-sign the
+          # outer bundle (nested signatures stay); hardened runtime and a
+          # secure timestamp are what notarization needs from a real identity.
+          if [ "$MACOS_SIGNING_CONFIGURED" = true ]; then
+            codesign --force --options runtime --timestamp --sign "$MACOS_SIGN_IDENTITY" "$APP"
+          else
+            codesign --force --deep --sign - "$APP"
+          fi
           /usr/libexec/PlistBuddy -c "Print :CFBundleIconFile" "$APP/Contents/Info.plist"
           test -f "$APP/Contents/Resources/Netsmith.icns"
+
+      - name: Notarize + staple the .app
+        if: env.MACOS_SIGNING_CONFIGURED == 'true'
+        run: |
+          set -euo pipefail
+          SUBMISSION="$RUNNER_TEMP/app-notary.zip"
+          rm -f "$SUBMISSION"
+          ditto -c -k --keepParent "dist/Netsmith.app" "$SUBMISSION"
+          xcrun notarytool submit "$SUBMISSION" --keychain-profile ASC_NOTARY --wait
+          xcrun stapler staple "dist/Netsmith.app"
+          rm -f "$SUBMISSION"
 
       - name: Portable zip (.app at the archive root)
         run: |
@@ -284,6 +358,16 @@ jobs:
           done
           [ -n "$created" ] || { echo "::error::hdiutil create failed after 3 attempts"; exit 1; }
 
+      - name: Notarize + staple the DMG, verify production trust
+        if: env.MACOS_SIGNING_CONFIGURED == 'true'
+        run: |
+          set -euo pipefail
+          xcrun notarytool submit "netsmith-$VERSION-macos-${{ matrix.arch }}.dmg" --keychain-profile ASC_NOTARY --wait
+          xcrun stapler staple "netsmith-$VERSION-macos-${{ matrix.arch }}.dmg"
+          xcrun stapler validate "dist/Netsmith.app"
+          xcrun stapler validate "netsmith-$VERSION-macos-${{ matrix.arch }}.dmg"
+          spctl --assess --type execute "dist/Netsmith.app"
+
       - name: Per-asset .sha256 sidecars
         run: |
           for f in netsmith-$VERSION-macos-${{ matrix.arch }}.zip netsmith-$VERSION-macos-${{ matrix.arch }}.dmg; do
@@ -303,7 +387,7 @@ jobs:
   windows:
     name: Windows package
     needs: validate
-    runs-on: windows-latest
+    runs-on: [self-hosted, windows, x64]
     steps:
       - uses: actions/checkout@v4
 
@@ -317,13 +401,8 @@ jobs:
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
-      - uses: Bogdanp/setup-racket@v1.15
-        with:
-          version: stable
-          distribution: full
-
       - name: Install glaze
-        run: raco pkg install --auto --no-docs --skip-installed git+https://github.com/turlamai/glaze.git#3d350ca17b7239ed85d0def7bf1f169fabc5ec1a
+        run: raco pkg install --auto --no-docs --skip-installed git+https://github.com/turlamai-labs/glaze.git#3d350ca17b7239ed85d0def7bf1f169fabc5ec1a
 
       # the updater verifies manifests through the crypto package (libcrypto
       # FFI bundled with the Racket distribution)
@@ -397,7 +476,7 @@ jobs:
   publish:
     name: Publish GitHub release
     needs: [linux, macos, windows]
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     if: github.event_name == 'push'
     steps:
       - uses: actions/checkout@v4
@@ -407,14 +486,9 @@ jobs:
 
       # Signing the update feed needs the same racket the app ships with
       # (glaze/update schema structs + the crypto package's libcrypto FFI).
-      - uses: Bogdanp/setup-racket@v1.15
-        with:
-          version: stable
-          distribution: full
-
       - name: Install glaze and crypto
         run: |
-          raco pkg install --auto --no-docs --skip-installed git+https://github.com/turlamai/glaze.git#3d350ca17b7239ed85d0def7bf1f169fabc5ec1a crypto
+          raco pkg install --auto --no-docs --skip-installed git+https://github.com/turlamai-labs/glaze.git#3d350ca17b7239ed85d0def7bf1f169fabc5ec1a crypto
 
       - name: Download all artifacts
         uses: actions/download-artifact@v4
@@ -438,7 +512,6 @@ jobs:
             linux-x64.tar.gz linux-x64.deb linux-x64.rpm linux-x64.AppImage linux-x64.flatpak \
             linux-arm64.tar.gz linux-arm64.deb linux-arm64.rpm linux-arm64.AppImage linux-arm64.flatpak \
             macos-arm64.dmg macos-arm64.zip \
-            macos-x64.dmg macos-x64.zip \
             windows-x64.msi windows-x64.zip; do
             name="netsmith-$VERSION-$suffix"
             test -s "artifacts/$name" || { echo "::error::Missing or empty $name"; exit 1; }
@@ -509,8 +582,6 @@ jobs:
             release-assets/netsmith-"$VERSION"-linux-arm64.flatpak \
             release-assets/netsmith-"$VERSION"-macos-arm64.dmg \
             release-assets/netsmith-"$VERSION"-macos-arm64.zip \
-            release-assets/netsmith-"$VERSION"-macos-x64.dmg \
-            release-assets/netsmith-"$VERSION"-macos-x64.zip \
             release-assets/netsmith-"$VERSION"-windows-x64.msi \
             release-assets/netsmith-"$VERSION"-windows-x64.zip \
             release-assets/SHA256SUMS \

@@ -32,8 +32,11 @@
    'param-settings-diagnostics "是否共享诊断信息：true 或 false（默认关闭）"
    'param-settings-services "服务配置行，JSON 格式：[{id, kind, port, root, readOnly, running}]"
    'param-settings-endpoints "端点配置行，JSON 格式：[{id, kind, mode, port, host, running}]"
+   'op-diagnostics-export "把诊断信息写成一个本地 JSON 文件，先看过再决定是否发送。只有打开“共享诊断信息”后引擎才记录运行日志；文件里不含路径、文件名、主机地址和捕获到的报文。"
+   'param-diagnostics-out "要写入的文件路径（.json）"
 
    ;; ---- 错误 ----
+   'err-diagnostics-write "诊断文件无法写入。"
    'err-ports "端口列表里有一项无法识别。"
    'err-port-range "端口号在 1 到 65535 之间。"
    'err-too-many-ports "一次扫描最多 65535 个端口。"
@@ -79,6 +82,5 @@
    'summary-closed "关闭"
    'summary-filtered "无响应"
    'summary-total "个端口"
-   'st-ready "就绪"
    'st-scan-done "扫描完成：~a 个端口，~a 个开放，用时 ~a ms"
    'note-planned "这个工具在后续阶段落地（见 docs/PRODUCT.md）。"))

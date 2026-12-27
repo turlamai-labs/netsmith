@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-kit-id="netsmith" data-kit-theme-key="netsmith-theme">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Netsmith 文档 — 安装、第一个场景、CLI 与权限</title>
+    <meta name="description" content="Netsmith 文档：安装（当前从源码运行）、第一个端到端场景（U-Boot 通过 TFTP 下载）、每个工具的用法、CLI 与 MCP、权限说明、隐私说明与常见故障排查。中英双语。">
+    <link rel="canonical" href="https://netsmith.jrtx.site/docs/">
+    <meta name="theme-color" content="#4fb3a9">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="TurLamAI">
+    <meta property="og:title" content="Netsmith 文档">
+    <meta property="og:description" content="安装、第一个场景、工具用法、CLI 与 MCP、权限、隐私、故障排查。">
+    <meta property="og:url" content="https://netsmith.jrtx.site/docs/">
+    <meta name="twitter:card" content="summary">
+
+    <script>
+        (function () {
+            var t;
+            try { t = localStorage.getItem('netsmith-theme'); } catch (e) { }
+            if (t !== 'dark' && t !== 'light') {
+                t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+            document.documentElement.dataset.theme = t;
+        })();
+    </script>
+
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23111820'/%3E%3Cg fill='%234fb3a9'%3E%3Crect x='34' y='16' width='13' height='13' rx='3'/%3E%3Crect x='70' y='34' width='13' height='13' rx='3'/%3E%3Crect x='16' y='52' width='13' height='13' rx='3'/%3E%3Crect x='52' y='70' width='13' height='13' rx='3'/%3E%3C/g%3E%3Cg fill='%2327343a'%3E%3Crect x='16' y='16' width='13' height='13' rx='3'/%3E%3Crect x='52' y='16' width='13' height='13' rx='3'/%3E%3Crect x='86' y='16' width='10' height='13' rx='3'/%3E%3Crect x='16' y='34' width='13' height='13' rx='3'/%3E%3Crect x='34' y='34' width='13' height='13' rx='3'/%3E%3Crect x='52' y='34' width='13' height='13' rx='3'/%3E%3Crect x='34' y='52' width='13' height='13' rx='3'/%3E%3Crect x='52' y='52' width='13' height='13' rx='3'/%3E%3Crect x='70' y='52' width='13' height='13' rx='3'/%3E%3Crect x='16' y='70' width='13' height='13' rx='3'/%3E%3Crect x='34' y='70' width='13' height='13' rx='3'/%3E%3Crect x='70' y='70' width='13' height='13' rx='3'/%3E%3C/g%3E%3C/svg%3E">
+    <link rel="stylesheet" href="../family.css">
+    <link rel="stylesheet" href="../site.css">
+    <link rel="stylesheet" href="docs.css">
+    <link rel="preload" href="../fonts/newsreader-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../family.js" defer></script>
+</head>
+
+<body>
+    <header class="kit-nav">
+        <div class="kit-container kit-nav-inner">
+            <a class="kit-brand" href="../">
+                <svg class="kit-brand-mark" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="20" fill="#4fb3a9"/><g fill="#111820"><rect x="34" y="16" width="13" height="13" rx="3"/><rect x="70" y="34" width="13" height="13" rx="3"/><rect x="16" y="52" width="13" height="13" rx="3"/><rect x="52" y="70" width="13" height="13" rx="3"/></g></svg>
+                <span>Netsmith <small class="docs-brand-sub" data-i18n="nav.docs">文档</small></span>
+            </a>
+            <nav class="kit-nav-links" aria-label="Documentation">
+                <a href="#install" data-i18n="nav.install">安装</a>
+                <a href="#first-scenario" data-i18n="nav.scenario">第一个场景</a>
+                <a href="#tools" data-i18n="nav.tools">工具</a>
+                <a href="#cli" data-i18n="nav.cli">CLI 与 MCP</a>
+                <a href="#permissions" data-i18n="nav.permissions">权限与隐私</a>
+                <a href="#troubleshooting" data-i18n="nav.troubleshooting">故障排查</a>
+            </nav>
+            <div class="kit-nav-actions">
+                <div class="kit-lang">
+                    <button class="kit-lang-btn" type="button" aria-haspopup="true" aria-expanded="false">
+                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c-4.6 4-4.6 8.4 0 12.4 4.6-4 4.6-8.4 0-12.4z"/></svg>
+                        <span class="kit-lang-current">简体中文</span>
+                    </button>
+                    <ul class="kit-lang-menu">
+                        <li><button type="button" data-kit-lang="zh">简体中文</button></li>
+                        <li><button type="button" data-kit-lang="en">English</button></li>
+                    </ul>
+                </div>
+                <button class="kit-icon-btn kit-theme-toggle" type="button" aria-pressed="false" aria-label="Theme">
+                    <svg class="kit-icon-sun" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="4"/><path d="M10 1.5v2M10 16.5v2M1.5 10h2M16.5 10h2M4 4l1.4 1.4M14.6 14.6L16 16M16 4l-1.4 1.4M5.4 14.6L4 16"/></svg>
+                    <svg class="kit-icon-moon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M16.5 12.2A7 7 0 0 1 7.8 3.5a7 7 0 1 0 8.7 8.7z"/></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="docs">
+        <div class="kit-container docs-layout">
+            <!-- Table of contents: the same six sections on every screen width. -->
+            <aside class="docs-toc" aria-label="On this page">
+                <p class="docs-toc-title" data-i18n="toc.title">本页内容</p>
+                <ol>
+                    <li><a href="#install" data-i18n="nav.install">安装</a></li>
+                    <li><a href="#first-scenario" data-i18n="nav.scenario">第一个场景</a></li>
+                    <li><a href="#tools" data-i18n="nav.tools">工具</a></li>
+                    <li><a href="#cli" data-i18n="nav.cli">CLI 与 MCP</a></li>
+                    <li><a href="#permissions" data-i18n="nav.permissions">权限与隐私</a></li>
+                    <li><a href="#troubleshooting" data-i18n="nav.troubleshooting">故障排查</a></li>
+                </ol>
+                <p class="docs-toc-version kit-mono" data-i18n="toc.version">对应版本 0.1.0 · 开发预览</p>
+            </aside>
+
+            <article class="kit-prose docs-body">
+                <span class="kit-kicker" data-i18n="hero.eyebrow">文档 · 开发预览</span>
+                <h1 class="docs-h1" data-i18n="hero.h1">Netsmith 文档</h1>
+                <p class="kit-lead" data-i18n="hero.lead">Netsmith 是一个 agent 原生的本机网络调试工作台：人在界面点按钮，脚本和 coding agent 跑 CLI，走的是同一个 Racket 引擎。这一页覆盖安装、第一个端到端场景、每个工具的用法、CLI 与 MCP、权限与隐私、常见故障排查。每项能力都标明“现在可用”还是“随后提供”，未实测的不写。</p>
+
+                <!-- Status strip: what runs today, what is planned. -->
+                <ul class="docs-status">
+                    <li><span class="kit-chip kit-chip--live" data-i18n="status.live">现在可用</span> <span data-i18n="status.scan">端口扫描（工作台 + CLI）</span></li>
+                    <li><span class="kit-chip kit-chip--live" data-i18n="status.live">现在可用</span> <span data-i18n="status.settings">设置持久化与设置文件损坏回退</span></li>
+                    <li><span class="kit-chip" data-i18n="status.planned">随后提供</span> <span data-i18n="status.diag">诊断日志与 diagnostics-export（评审中）</span></li>
+                    <li><span class="kit-chip" data-i18n="status.planned">随后提供</span> <span data-i18n="status.p1">TFTP / FTP 文件服务、TCP / UDP 端点（P1）</span></li>
+                    <li><span class="kit-chip" data-i18n="status.planned">随后提供</span> <span data-i18n="status.p2">网卡、地址、本机端口表（P2）</span></li>
+                    <li><span class="kit-chip" data-i18n="status.planned">随后提供</span> <span data-i18n="status.p3">流量统计与抓包（P3）</span></li>
+                    <li><span class="kit-chip" data-i18n="status.planned">随后提供</span> <span data-i18n="status.p4">MCP 服务器（P4）</span></li>
+                </ul>
+
+                <!-- ===================== 安装 ===================== -->
+                <h2 id="install" data-i18n="install.h">安装</h2>
+                <p data-i18n="install.p1">目前还没有可下载的安装包。Windows 的 MSI、macOS 的 DMG（带 .app）和 Linux 的 AppImage 与 Flatpak 会随首个公开版本一起发布；在那之前，请从源码运行，步骤在三个平台上相同。</p>
+                <div class="code-window">
+                    <div class="window-header">
+                        <div class="window-title" data-i18n="install.term-title">从源码运行（Windows / macOS / Linux）</div>
+                    </div>
+                    <pre class="code-body"><code>git clone https://github.com/turlamai/netsmith.git
+cd netsmith
+raco pkg install --auto --no-docs --skip-installed \
+  git+https://github.com/turlamai/glaze.git#3d350ca17b7239ed85d0def7bf1f169fabc5ec1a
+raco pkg install --auto --no-docs --skip-installed crypto
+raco make main.rkt
+racket main.rkt</code></pre>
+                </div>
+                <p data-i18n="install.p2">需要 Racket 9.3 或更新版本。设置保存在一个 JSON 文件里：Windows 在 %APPDATA%\Netsmith\settings.json，macOS 在 ~/Library/Application Support/Netsmith/settings.json，Linux 在 ~/.config/netsmith/settings.json。文件不是合法 JSON 或字段不合法时，Netsmith 回退到默认设置并给出一条“设置文件已损坏”提示。</p>
+                <p data-i18n="install.p3">按平台说明：</p>
+                <dl class="docs-dl">
+                    <div><dt>Windows</dt><dd data-i18n="install.win">端口扫描不需要管理员权限。安装 Npcap（npcap.com）后才有抓包能力；未安装时用例如实返回“捕获栈未安装”。</dd></div>
+                    <div><dt>macOS</dt><dd data-i18n="install.mac">libpcap 系统自带。需要管理员权限的用例会在用例表里标出；未提权时返回结构化的“需要权限”错误，不会静默失败。</dd></div>
+                    <div><dt>Linux</dt><dd data-i18n="install.linux">抓包需要发行版提供的 libpcap。设置文件的位置可用环境变量 XDG_CONFIG_HOME 改。</dd></div>
+                </dl>
+
+                <!-- ===================== 第一个场景 ===================== -->
+                <h2 id="first-scenario" data-i18n="scenario.h">第一个场景</h2>
+                <p data-i18n="scenario.p1">两个场景：第一个今天就能跑通，第二个是 Netsmith 的主场景，随 P1 的 TFTP 服务器一起提供。</p>
+                <h3 data-i18n="scenario.s1.h">现在可用：扫一遍本机</h3>
+                <ol class="docs-steps">
+                    <li><span data-i18n="scenario.s1.1">打开工作台（racket main.rkt），或在终端里跑 CLI。</span></li>
+                    <li><span data-i18n="scenario.s1.2">主机填 127.0.0.1，端口填本机正在监听的端口，例如 22,80,443,3389。</span></li>
+                    <li><span data-i18n="scenario.s1.3">超时保持 3000 ms。Windows 上连接一个已关闭的回环端口要约 2 秒才报拒绝，超时太短会把“关闭”误判成“无响应”。</span></li>
+                    <li><span data-i18n="scenario.s1.4">点“扫描”。每个端口给出 open、closed 或 filtered 之一，不说模糊的“通 / 不通”。</span></li>
+                </ol>
+                <div class="code-window">
+                    <div class="window-header">
+                        <div class="window-title" data-i18n="scenario.s1.term-title">同一个场景，用 CLI</div>
+                    </div>
+                    <pre class="code-body"><code>racket app/cli.rkt scan --host 127.0.0.1 --ports 22,80,443 --timeout-ms 3000 --json</code></pre>
+                </div>
+
+                <h3 data-i18n="scenario.s2.h">主场景：U-Boot 通过 TFTP 下载（随 P1 提供）</h3>
+                <p class="docs-note" data-i18n="scenario.s2.note">TFTP 服务器还没有合入。下面的步骤是这个场景的设计走向，写在这里是为了让“第一个端到端场景”有据可查；P1 合入后会把它改成实测过的命令和输出。</p>
+                <ol class="docs-steps">
+                    <li><span data-i18n="scenario.s2.1">在“文件服务”页添加一个 TFTP 服务：端口 69、根目录选存放镜像的文件夹、只读。</span></li>
+                    <li><span data-i18n="scenario.s2.2">把开发板的网口接到和电脑同一网段，板子上的 U-Boot 设好 ipaddr 和 serverip（serverip 填电脑的地址）。</span></li>
+                    <li><span data-i18n="scenario.s2.3">在 U-Boot 里执行 tftpboot ${loadaddr} u-boot.bin，板子从你选的根目录取文件。</span></li>
+                    <li><span data-i18n="scenario.s2.4">工作台的“文件服务”事件流里能看到 RRQ 和数据块的往返；agent 通过 CLI 或 MCP 读同一段事件记录。</span></li>
+                </ol>
+
+                <!-- ===================== 工具 ===================== -->
+                <h2 id="tools" data-i18n="tools.h">工具用法</h2>
+                <h3 data-i18n="tools.scan.h">端口扫描（现在可用）</h3>
+                <p data-i18n="tools.scan.p">对一台主机做 TCP connect 扫描。输入：主机名或地址；端口列表（枚举如 22,80,443，范围如 1-1024，或 common 常用端口集）；每个端口的超时；同时在途的尝试数。输出：每个端口一个状态——open（连上）、closed（被拒绝）、filtered（超时无应答）。不做 SYN 半开扫描，那需要管理员权限。</p>
+                <h3 data-i18n="tools.servers.h">文件服务：TFTP / FTP（P1）</h3>
+                <p data-i18n="tools.servers.p">给设备提供文件、接收设备上传的文件。TFTP 做 RRQ / WRQ 完整双方向，U-Boot 的 tftp get / put 是主场景；FTP 保持最小命令集。根目录、端口和读写权限设置一次即可。</p>
+                <h3 data-i18n="tools.endpoints.h">TCP / UDP 端点（P1）</h3>
+                <p data-i18n="tools.endpoints.p">开一个服务端或客户端，收发文本或十六进制，定时发送，按行或分隔符组帧。往来事件进入有界记录，agent 可以用游标读取；记录满了报告溢出计数，不静默丢弃。</p>
+                <h3 data-i18n="tools.host.h">主机网络（P2）</h3>
+                <p data-i18n="tools.host.p">列出网卡和地址、给网卡添加多个 IP、读本机端口表、查路由和 MAC 地址。需要管理员权限的操作在用例表里标出。</p>
+                <h3 data-i18n="tools.capture.h">流量统计与抓包（P3）</h3>
+                <p data-i18n="tools.capture.p">按本机网卡统计流量、捕获报文、构造并发送报文。依赖机器上已有的 Npcap 或 libpcap，不自带驱动；两者都没装时说明怎么装，不假装捕获到了。</p>
+
+                <!-- ===================== CLI 与 MCP ===================== -->
+                <h2 id="cli" data-i18n="cli.h">CLI 与 MCP</h2>
+                <p data-i18n="cli.p">CLI 是引擎用例表的薄适配层：加 --json 输出确定性 JSON；退出码 0 成功、2 用法错误、3 引擎错误，退出码不说谎。用例表列出每个用例的输入、输出结构和所需权限。</p>
+                <div class="code-window">
+                    <div class="window-header">
+                        <div class="window-title">netsmith — ops · scan · settings</div>
+                    </div>
+                    <pre class="code-body"><code>racket app/cli.rkt ops --json
+racket app/cli.rkt scan --host 127.0.0.1 --ports 22,80,443 --timeout-ms 3000 --json
+racket app/cli.rkt settings-get --json
+racket app/cli.rkt settings-set --update-channel beta</code></pre>
+                </div>
+                <p data-i18n="cli.mcp">MCP 服务器随 P4 提供，暴露同一张用例表，并支持用游标读取长驻服务的事件流。</p>
+
+                <!-- ===================== 权限与隐私 ===================== -->
+                <h2 id="permissions" data-i18n="perm.h">权限与隐私</h2>
+                <p data-i18n="perm.p1">端口扫描、设置读写不需要管理员权限。需要提权的用例在用例表的权限列里标出；未提权时返回结构化的“需要权限”错误（err-permission），并给出下一步：Windows 上以管理员身份运行，macOS / Linux 上给当前用户授权或用 sudo 运行。</p>
+                <p data-i18n="perm.p2">隐私：默认零遥测，不收集任何使用数据；联网只有更新检查和你自己发起的动作。正在评审的“共享诊断信息”开关（默认关）也不发送任何内容，只允许引擎在本机记一段有界的运行日志——用例名、时间、用时、退出码、错误码，不记参数；diagnostics-export 把它写到你指定的文件，先看过再决定。文件不含目录路径和文件名、服务根目录、端点主机、扫描过的主机和端口、捕获到的报文和任何凭据。</p>
+
+                <!-- ===================== 故障排查 ===================== -->
+                <h2 id="troubleshooting" data-i18n="ts.h">故障排查</h2>
+                <dl class="docs-dl">
+                    <div><dt data-i18n="ts.q1">扫描把“关闭”报成“无响应”</dt><dd data-i18n="ts.a1">超时太短。Windows 上连接一个已关闭的回环端口约 2 秒才报拒绝，把超时保持 3000 ms 或更长。</dd></div>
+                    <div><dt data-i18n="ts.q2">提示“无法解析主机”，但地址看起来正常</dt><dd data-i18n="ts.a2">有些网络会把不存在的域名解析成地址（运营商劫持）。先用 IP 地址扫描确认，再用主机名。</dd></div>
+                    <div><dt data-i18n="ts.q3">提示端口已被占用</dt><dd data-i18n="ts.a3">已有程序在监听这个端口（err-port-in-use）。停掉它，或换一个端口。Netsmith 不会报出占用进程的名字。</dd></div>
+                    <div><dt data-i18n="ts.q4">提示捕获栈未安装</dt><dd data-i18n="ts.a4">Windows 安装 Npcap（npcap.com）；macOS / Linux 安装 libpcap（macOS 系统自带；Linux 用发行版提供的 libpcap 包）。装好之前不会捕获任何报文。</dd></div>
+                    <div><dt data-i18n="ts.q5">提示设置文件已损坏</dt><dd data-i18n="ts.a5">设置文件不是合法 JSON 或字段不合法时，Netsmith 回退到默认设置并给出一条“设置文件已损坏”提示；改任意一项设置会用合法文件替换它。</dd></div>
+                </dl>
+            </article>
+        </div>
+    </main>
+
+    <footer class="kit-footer">
+        <div class="kit-container">
+            <div class="kit-footer-bottom">
+                <span data-i18n="footer.copyright">© 2026 TurLamAI · Netsmith 文档 · 本地优先，隐私默认。</span>
+                <a href="https://github.com/turlamai/netsmith/blob/main/site/docs/index.html" data-i18n="footer.edit">在 GitHub 上改进这一页 →</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Dictionaries: zh canonical, en complete. -->
+    <script type="application/json" id="kit-i18n">
+    {
+        "zh": {
+            "__meta__": { "title": "Netsmith 文档 — 安装、第一个场景、CLI 与权限", "description": "Netsmith 文档：安装（当前从源码运行）、第一个端到端场景（U-Boot 通过 TFTP 下载）、每个工具的用法、CLI 与 MCP、权限说明、隐私说明与常见故障排查。中英双语。" },
+            "nav.docs": "文档", "nav.install": "安装", "nav.scenario": "第一个场景", "nav.tools": "工具", "nav.cli": "CLI 与 MCP", "nav.permissions": "权限与隐私", "nav.troubleshooting": "故障排查",
+            "toc.title": "本页内容", "toc.version": "对应版本 0.1.0 · 开发预览",
+            "hero.eyebrow": "文档 · 开发预览", "hero.h1": "Netsmith 文档",
+            "hero.lead": "Netsmith 是一个 agent 原生的本机网络调试工作台：人在界面点按钮，脚本和 coding agent 跑 CLI，走的是同一个 Racket 引擎。这一页覆盖安装、第一个端到端场景、每个工具的用法、CLI 与 MCP、权限与隐私、常见故障排查。每项能力都标明“现在可用”还是“随后提供”，未实测的不写。",
+            "status.live": "现在可用", "status.planned": "随后提供",
+            "status.scan": "端口扫描（工作台 + CLI）", "status.settings": "设置持久化与设置文件损坏回退", "status.diag": "诊断日志与 diagnostics-export（评审中）",
+            "status.p1": "TFTP / FTP 文件服务、TCP / UDP 端点（P1）", "status.p2": "网卡、地址、本机端口表（P2）", "status.p3": "流量统计与抓包（P3）", "status.p4": "MCP 服务器（P4）",
+            "install.h": "安装",
+            "install.p1": "目前还没有可下载的安装包。Windows 的 MSI、macOS 的 DMG（带 .app）和 Linux 的 AppImage 与 Flatpak 会随首个公开版本一起发布；在那之前，请从源码运行，步骤在三个平台上相同。",
+            "install.term-title": "从源码运行（Windows / macOS / Linux）",
+            "install.p2": "需要 Racket 9.3 或更新版本。设置保存在一个 JSON 文件里：Windows 在 %APPDATA%\\Netsmith\\settings.json，macOS 在 ~/Library/Application Support/Netsmith/settings.json，Linux 在 ~/.config/netsmith/settings.json。文件不是合法 JSON 或字段不合法时，Netsmith 回退到默认设置并给出一条“设置文件已损坏”提示。",
+            "install.p3": "按平台说明：",
+            "install.win": "端口扫描不需要管理员权限。安装 Npcap（npcap.com）后才有抓包能力；未安装时用例如实返回“捕获栈未安装”。",
+            "install.mac": "libpcap 系统自带。需要管理员权限的用例会在用例表里标出；未提权时返回结构化的“需要权限”错误，不会静默失败。",
+            "install.linux": "抓包需要发行版提供的 libpcap。设置文件的位置可用环境变量 XDG_CONFIG_HOME 改。",
+            "scenario.h": "第一个场景",
+            "scenario.p1": "两个场景：第一个今天就能跑通，第二个是 Netsmith 的主场景，随 P1 的 TFTP 服务器一起提供。",
+            "scenario.s1.h": "现在可用：扫一遍本机",
+            "scenario.s1.1": "打开工作台（racket main.rkt），或在终端里跑 CLI。",
+            "scenario.s1.2": "主机填 127.0.0.1，端口填本机正在监听的端口，例如 22,80,443,3389。",
+            "scenario.s1.3": "超时保持 3000 ms。Windows 上连接一个已关闭的回环端口要约 2 秒才报拒绝，超时太短会把“关闭”误判成“无响应”。",
+            "scenario.s1.4": "点“扫描”。每个端口给出 open、closed 或 filtered 之一，不说模糊的“通 / 不通”。",
+            "scenario.s1.term-title": "同一个场景，用 CLI",
+            "scenario.s2.h": "主场景：U-Boot 通过 TFTP 下载（随 P1 提供）",
+            "scenario.s2.note": "TFTP 服务器还没有合入。下面的步骤是这个场景的设计走向，写在这里是为了让“第一个端到端场景”有据可查；P1 合入后会把它改成实测过的命令和输出。",
+            "scenario.s2.1": "在“文件服务”页添加一个 TFTP 服务：端口 69、根目录选存放镜像的文件夹、只读。",
+            "scenario.s2.2": "把开发板的网口接到和电脑同一网段，板子上的 U-Boot 设好 ipaddr 和 serverip（serverip 填电脑的地址）。",
+            "scenario.s2.3": "在 U-Boot 里执行 tftpboot ${loadaddr} u-boot.bin，板子从你选的根目录取文件。",
+            "scenario.s2.4": "工作台的“文件服务”事件流里能看到 RRQ 和数据块的往返；agent 通过 CLI 或 MCP 读同一段事件记录。",
+            "tools.h": "工具用法",
+            "tools.scan.h": "端口扫描（现在可用）",
+            "tools.scan.p": "对一台主机做 TCP connect 扫描。输入：主机名或地址；端口列表（枚举如 22,80,443，范围如 1-1024，或 common 常用端口集）；每个端口的超时；同时在途的尝试数。输出：每个端口一个状态——open（连上）、closed（被拒绝）、filtered（超时无应答）。不做 SYN 半开扫描，那需要管理员权限。",
+            "tools.servers.h": "文件服务：TFTP / FTP（P1）",
+            "tools.servers.p": "给设备提供文件、接收设备上传的文件。TFTP 做 RRQ / WRQ 完整双方向，U-Boot 的 tftp get / put 是主场景；FTP 保持最小命令集。根目录、端口和读写权限设置一次即可。",
+            "tools.endpoints.h": "TCP / UDP 端点（P1）",
+            "tools.endpoints.p": "开一个服务端或客户端，收发文本或十六进制，定时发送，按行或分隔符组帧。往来事件进入有界记录，agent 可以用游标读取；记录满了报告溢出计数，不静默丢弃。",
+            "tools.host.h": "主机网络（P2）",
+            "tools.host.p": "列出网卡和地址、给网卡添加多个 IP、读本机端口表、查路由和 MAC 地址。需要管理员权限的操作在用例表里标出。",
+            "tools.capture.h": "流量统计与抓包（P3）",
+            "tools.capture.p": "按本机网卡统计流量、捕获报文、构造并发送报文。依赖机器上已有的 Npcap 或 libpcap，不自带驱动；两者都没装时说明怎么装，不假装捕获到了。",
+            "cli.h": "CLI 与 MCP",
+            "cli.p": "CLI 是引擎用例表的薄适配层：加 --json 输出确定性 JSON；退出码 0 成功、2 用法错误、3 引擎错误，退出码不说谎。用例表列出每个用例的输入、输出结构和所需权限。",
+            "cli.mcp": "MCP 服务器随 P4 提供，暴露同一张用例表，并支持用游标读取长驻服务的事件流。",
+            "perm.h": "权限与隐私",
+            "perm.p1": "端口扫描、设置读写不需要管理员权限。需要提权的用例在用例表的权限列里标出；未提权时返回结构化的“需要权限”错误（err-permission），并给出下一步：Windows 上以管理员身份运行，macOS / Linux 上给当前用户授权或用 sudo 运行。",
+            "perm.p2": "隐私：默认零遥测，不收集任何使用数据；联网只有更新检查和你自己发起的动作。正在评审的“共享诊断信息”开关（默认关）也不发送任何内容，只允许引擎在本机记一段有界的运行日志——用例名、时间、用时、退出码、错误码，不记参数；diagnostics-export 把它写到你指定的文件，先看过再决定。文件不含目录路径和文件名、服务根目录、端点主机、扫描过的主机和端口、捕获到的报文和任何凭据。",
+            "ts.h": "故障排查",
+            "ts.q1": "扫描把“关闭”报成“无响应”", "ts.a1": "超时太短。Windows 上连接一个已关闭的回环端口约 2 秒才报拒绝，把超时保持 3000 ms 或更长。",
+            "ts.q2": "提示“无法解析主机”，但地址看起来正常", "ts.a2": "有些网络会把不存在的域名解析成地址（运营商劫持）。先用 IP 地址扫描确认，再用主机名。",
+            "ts.q3": "提示端口已被占用", "ts.a3": "已有程序在监听这个端口（err-port-in-use）。停掉它，或换一个端口。Netsmith 不会报出占用进程的名字。",
+            "ts.q4": "提示捕获栈未安装", "ts.a4": "Windows 安装 Npcap（npcap.com）；macOS / Linux 安装 libpcap（macOS 系统自带；Linux 用发行版提供的 libpcap 包）。装好之前不会捕获任何报文。",
+            "ts.q5": "提示设置文件已损坏", "ts.a5": "设置文件不是合法 JSON 或字段不合法时，Netsmith 回退到默认设置并给出一条“设置文件已损坏”提示；改任意一项设置会用合法文件替换它。",
+            "footer.copyright": "© 2026 TurLamAI · Netsmith 文档 · 本地优先，隐私默认。",
+            "footer.edit": "在 GitHub 上改进这一页 →"
+        },
+        "en": {
+            "__meta__": { "title": "Netsmith docs — install, first scenario, CLI and permissions", "description": "Netsmith documentation: install (from source for now), the first end-to-end scenario (U-Boot fetching a file over TFTP), every tool's usage, CLI and MCP, permissions, privacy and troubleshooting. Chinese and English." },
+            "nav.docs": "Docs", "nav.install": "Install", "nav.scenario": "First scenario", "nav.tools": "Tools", "nav.cli": "CLI and MCP", "nav.permissions": "Permissions and privacy", "nav.troubleshooting": "Troubleshooting",
+            "toc.title": "On this page", "toc.version": "Matches version 0.1.0 · development preview",
+            "hero.eyebrow": "Docs · development preview", "hero.h1": "Netsmith documentation",
+            "hero.lead": "Netsmith is an agent-native network debugging workbench: a click in the workbench and a CLI call from a script or a coding agent run the same Racket engine. This page covers installation, the first end-to-end scenario, each tool's usage, the CLI and MCP, permissions and privacy, and troubleshooting. Every capability is marked as working today or planned; nothing unmeasured is claimed.",
+            "status.live": "Works today", "status.planned": "Planned",
+            "status.scan": "Port scanning (workbench and CLI)", "status.settings": "Persisted settings and the corrupted-settings fallback", "status.diag": "Diagnostics log and diagnostics-export (in review)",
+            "status.p1": "TFTP / FTP file servers and TCP / UDP endpoints (P1)", "status.p2": "Interfaces, addresses, local port table (P2)", "status.p3": "Traffic statistics and capture (P3)", "status.p4": "MCP server (P4)",
+            "install.h": "Install",
+            "install.p1": "There is no downloadable installer yet. The Windows MSI, the macOS DMG (with .app) and the Linux AppImage and Flatpak ship with the first public release; until then, run from source. The steps are the same on all three platforms.",
+            "install.term-title": "Run from source (Windows / macOS / Linux)",
+            "install.p2": "Racket 9.3 or newer is required. Settings live in one JSON file: %APPDATA%\\Netsmith\\settings.json on Windows, ~/Library/Application Support/Netsmith/settings.json on macOS and ~/.config/netsmith/settings.json on Linux. When the file is not valid JSON or a field is invalid, Netsmith falls back to defaults and shows a settings-corrupted notice.",
+            "install.p3": "Per platform:",
+            "install.win": "Port scanning needs no administrator rights. Packet capture needs Npcap (npcap.com); without it the use case honestly reports that the capture stack is missing.",
+            "install.mac": "libpcap is part of macOS. Use cases that need elevation are marked in the use-case table; without elevation they return a structured permission error instead of failing silently.",
+            "install.linux": "Capture needs your distribution's libpcap. The settings location follows XDG_CONFIG_HOME.",
+            "scenario.h": "First scenario",
+            "scenario.p1": "Two scenarios: the first runs today; the second is Netsmith's main scenario and ships with the TFTP server in P1.",
+            "scenario.s1.h": "Works today: scan this machine",
+            "scenario.s1.1": "Open the workbench (racket main.rkt), or run the CLI in a terminal.",
+            "scenario.s1.2": "Use 127.0.0.1 as the host and a port this machine is listening on, for example 22,80,443,3389.",
+            "scenario.s1.3": "Keep the timeout at 3000 ms. On Windows, connecting to a closed loopback port takes about two seconds to be refused; a short timeout reports closed as filtered.",
+            "scenario.s1.4": "Press Scan. Every port reports one of open, closed or filtered — never a vague up / down.",
+            "scenario.s1.term-title": "The same scenario from the CLI",
+            "scenario.s2.h": "Main scenario: U-Boot fetches a file over TFTP (ships with P1)",
+            "scenario.s2.note": "The TFTP server is not merged yet. The steps below are the designed walkthrough, written down so the first end-to-end scenario is on record; once P1 lands they become measured commands and output.",
+            "scenario.s2.1": "On File servers, add a TFTP service: port 69, the folder that holds your images as the root, read-only.",
+            "scenario.s2.2": "Connect the board to the same network as the computer and set ipaddr and serverip in U-Boot (serverip is the computer's address).",
+            "scenario.s2.3": "Run tftpboot ${loadaddr} u-boot.bin in U-Boot; the board fetches the file from the root folder you chose.",
+            "scenario.s2.4": "The File servers event stream shows the RRQ and the data blocks going back and forth; an agent reads the same event record through the CLI or MCP.",
+            "tools.h": "Tool usage",
+            "tools.scan.h": "Port scanning (works today)",
+            "tools.scan.p": "A TCP connect scan against one host. Input: host name or address; a port list (an enumeration such as 22,80,443, a range such as 1-1024, or the common set); a per-port timeout; the number of attempts in flight. Output: one state per port — open (connected), closed (refused), filtered (no answer before the timeout). No SYN half-open scan; that would need administrator rights.",
+            "tools.servers.h": "File servers: TFTP / FTP (P1)",
+            "tools.servers.p": "Serve files to a device and receive files from it. TFTP covers both read and write directions and an embedded bootloader's tftp get / put is the main scenario; FTP keeps to a minimal command set. Root folder, port and read/write permissions are set once.",
+            "tools.endpoints.h": "TCP / UDP endpoints (P1)",
+            "tools.endpoints.p": "Open a server or a client, send and receive text or hex, send on a timer, frame by line or delimiter. Exchanges go into a bounded record an agent can read with a cursor; when the record is full an overflow counter is reported, nothing is dropped silently.",
+            "tools.host.h": "Host network (P2)",
+            "tools.host.p": "List interfaces and addresses, attach several IPs to one interface, read the local port table, look up routes and MAC addresses. Operations that need administrator rights are marked in the use-case table.",
+            "tools.capture.h": "Traffic statistics and capture (P3)",
+            "tools.capture.p": "Count traffic per local interface, capture packets, build and send packets. Relies on the Npcap or libpcap already on the machine and ships no driver; when neither is installed it says how to install one instead of pretending to capture.",
+            "cli.h": "CLI and MCP",
+            "cli.p": "The CLI is a thin adapter over the engine's use-case table: --json prints deterministic JSON; exit codes are 0 ok, 2 usage error, 3 engine error and never lie. The use-case table lists each use case's inputs, output structure and required permission.",
+            "cli.mcp": "The MCP server ships in P4. It exposes the same use-case table and reads a long-running service's event stream with a cursor.",
+            "perm.h": "Permissions and privacy",
+            "perm.p1": "Port scanning and reading or writing settings need no administrator rights. Use cases that need elevation are marked in the permission column of the use-case table; without elevation they return a structured permission error (err-permission) with the next step: run Netsmith as administrator on Windows, grant the permission to your user or run with sudo on macOS and Linux.",
+            "perm.p2": "Privacy: zero telemetry by default, no usage data collected; the only network access is the update check and actions you start yourself. The Send diagnostics switch (off by default; in review) sends nothing either; it only lets the engine keep a bounded local run log — use case name, time, duration, exit code and error key, never the arguments; diagnostics-export writes it to a file you name so you can read it first. The file never contains directory paths and file names, service root folders, endpoint hosts, scanned hosts and ports, captured traffic or credentials.",
+            "ts.h": "Troubleshooting",
+            "ts.q1": "A closed port is reported as no response", "ts.a1": "The timeout is too short. On Windows, connecting to a closed loopback port takes about two seconds to be refused; keep the timeout at 3000 ms or longer.",
+            "ts.q2": "The host cannot be resolved, although the address looks fine", "ts.a2": "Some networks resolve names that do not exist to an address (DNS hijacking). Scan by IP address first, then by host name.",
+            "ts.q3": "The port is already in use", "ts.a3": "Something is already listening on that port (err-port-in-use). Stop it or use another port. Netsmith never names the process.",
+            "ts.q4": "The capture stack is missing", "ts.a4": "On Windows install Npcap (npcap.com); on macOS and Linux install libpcap (included with macOS; on Linux the libpcap package from your distribution). Until then nothing is captured.",
+            "ts.q5": "The settings file is reported as corrupted", "ts.a5": "When the file is not valid JSON or a field is invalid, Netsmith falls back to defaults and shows a settings-corrupted notice; saving any setting replaces the file with a valid one.",
+            "footer.copyright": "© 2026 TurLamAI · Netsmith docs · Local-first, private by default.",
+            "footer.edit": "Improve this page on GitHub →"
+        }
+    }
+    </script>
+</body>
+
+</html>

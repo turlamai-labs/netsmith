@@ -33,8 +33,11 @@
    'param-settings-diagnostics "Share diagnostics: true or false (off by default)"
    'param-settings-services "Service rows as JSON: [{id, kind, port, root, readOnly, running}]"
    'param-settings-endpoints "Endpoint rows as JSON: [{id, kind, mode, port, host, running}]"
+   'op-diagnostics-export "Write a diagnostics bundle to a local JSON file so it can be inspected before anyone sends it. The engine only keeps a run log after \"Share diagnostics\" is turned on; the file never contains paths, file names, host addresses or captured traffic."
+   'param-diagnostics-out "Path of the file to write (.json)"
 
    ;; ---- errors ----
+   'err-diagnostics-write "The diagnostics file could not be written."
    'err-ports "This port list has an entry that cannot be read."
    'err-port-range "Port numbers run from 1 to 65535."
    'err-too-many-ports "One scan covers at most 65535 ports."
@@ -80,6 +83,5 @@
    'summary-closed "closed"
    'summary-filtered "filtered"
    'summary-total "ports"
-   'st-ready "Ready"
    'st-scan-done "Scan finished: ~a ports, ~a open, ~a ms"
    'note-planned "This tool lands with a later phase (docs/PRODUCT.md)."))
