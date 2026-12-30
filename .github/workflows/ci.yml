@@ -52,6 +52,10 @@ jobs:
       - name: Schema check (zero breaking)
         run: raco glaze schema check --json
 
+      - name: Release version alignment
+        run: raco glaze check-release-version --carrier VERSION
+      - name: Updater trust-root test
+        run: raco test tests/update-test.rkt
   design-sync:
     # public/shared.css is a verbatim copy of the token truth source
     # (design/prototype/shared.css). The design-sync gate keeps the copy
