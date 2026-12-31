@@ -66,8 +66,8 @@ function now() {
   return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) + '.' + String(d.getMilliseconds()).padStart(3, '0');
 }
 // Action feedback lands in the status line of the view it belongs to, never in a window-wide bar.
-var STATUS_LINES = { servers: 'serversStatus', endpoints: 'endpointsStatus', ports: 'scanStatus', addresses: 'addressesStatus' };
-function setStatus(text) { $(STATUS_LINES[view] || 'scanStatus').textContent = text; }
+var STATUS_LINES = { servers: 'serversStatus', endpoints: 'endpointsStatus', ports: 'scanStatus', addresses: 'addressesStatus', settings: 'settingsStatus' };
+function setStatus(text) { $(STATUS_LINES[visibleView()] || 'scanStatus').textContent = text; }
 function el(tag, cls, text) {
   var e = document.createElement(tag);
   if (cls) e.className = cls;
