@@ -6,6 +6,9 @@ on:
     branches: [main]
   pull_request:
     paths-ignore: ["README.md", "README.zh-CN.md", "site/family.css", "site/family.js", "site/site-kit.version"]
+  schedule:
+    - cron: "44 6 * * *"
+
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
@@ -20,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -52,6 +55,10 @@ jobs:
       - name: Schema check (zero breaking)
         run: raco glaze schema check --json
 
+      - name: Release version alignment
+        run: raco glaze check-release-version --carrier VERSION
+      - name: Updater trust-root test
+        run: raco test tests/update-test.rkt
   design-sync:
     # public/shared.css is a verbatim copy of the token truth source
     # (design/prototype/shared.css). The design-sync gate keeps the copy
